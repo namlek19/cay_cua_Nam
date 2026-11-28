@@ -1,4 +1,20 @@
+import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import "./globals.css";
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const lora = Lora({
+  subsets: ["vietnamese", "latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-serif",
+  display: "swap",
+});
 
 export const metadata = {
   title: "Nam trồng cây",
@@ -8,15 +24,18 @@ export const metadata = {
 export const viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#3d8ee0" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f172a" },
+  ],
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi">
-      <body className="antialiased">{children}</body>
+    <html lang="vi" className={`${beVietnamPro.variable} ${lora.variable}`}>
+      <body className="font-sans antialiased text-[#162b3d]">{children}</body>
     </html>
   );
 }
-

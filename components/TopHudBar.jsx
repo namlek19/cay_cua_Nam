@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Home, AlertTriangle, ScrollText } from "lucide-react";
+import { Home, AlertTriangle, ScrollText, LogOut } from "lucide-react";
 import { getTreeStageInfo } from "@/lib/treeConfig";
 
 export default function TopHudBar({
@@ -13,74 +13,96 @@ export default function TopHudBar({
   isAdminPage = false,
   branchCount = 0,
   onOpenBranchesDrawer,
+  onLockGarden,
   dbConfigWarning = null,
 }) {
   const stageInfo = getTreeStageInfo(totalCount);
 
   return (
-    <header className="pointer-events-none relative z-30 flex w-full flex-col gap-2 px-3 pt-3 sm:px-6 sm:pt-4">
+    <header className="pointer-events-none relative z-30 flex w-full flex-col gap-2 px-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pt-[calc(1rem+env(safe-area-inset-top,0px))]">
       <div className="flex flex-wrap items-start justify-between gap-2.5">
-        {/* Left HUD Card: Chỉ hiện Level cây, Streak của Nam, và Nam / Mọi người */}
-        <div className="pointer-events-auto flex flex-col gap-2 rounded-2xl border border-white/20 bg-slate-900/85 px-4 py-3 text-white shadow-xl backdrop-blur-md">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider text-slate-950">
+        {/* Left HUD Card */}
+        <div className="pointer-events-auto flex flex-col gap-1.5 rounded-2xl border border-[#c5daf0] bg-white/95 px-3 py-2.5 text-[#162b3d] shadow-[0_8px_24px_rgba(18,52,86,0.14)] backdrop-blur-md sm:gap-2 sm:px-4 sm:py-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-lg bg-[#d44572] px-2.5 py-0.5 text-xs font-semibold text-white tabular-nums">
               Level {stageInfo.stage}/10
             </span>
 
-            <div className="flex items-center gap-1.5 rounded-lg border border-orange-400/40 bg-orange-500/15 px-2.5 py-1 text-xs font-bold text-orange-200">
+            <div className="flex items-center gap-1 rounded-lg border border-[#f2cca0] bg-[#fff3e4] px-2.5 py-0.5 text-xs font-semibold text-[#9a4412] tabular-nums">
               <span>🔥 Streak của Nam: {streak} ngày</span>
             </div>
           </div>
 
-          <div className="text-xs font-medium text-slate-200 sm:text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#4b657a] sm:text-sm tabular-nums">
             {isAdminPage ? (
               <>
-                Nam: <b className="text-white">{ownerWaterCount}</b> • Mọi người:{" "}
-                <b className="text-white">{guestWaterCount}</b>
+                <span>
+                  Nam <b className="font-semibold text-[#162b3d]">{ownerWaterCount}</b>
+                </span>
+                <span className="h-3 w-px bg-[#c5daf0]" aria-hidden="true" />
+                <span>
+                  Khách <b className="font-semibold text-[#162b3d]">{guestWaterCount}</b>
+                </span>
+                <span className="h-3 w-px bg-[#c5daf0]" aria-hidden="true" />
+                <span>
+                  Tổng <b className="font-semibold text-[#162b3d]">{totalCount}</b>
+                </span>
               </>
             ) : (
-              <>
-                Đã tưới <b className="text-white">{totalCount}</b> lần
-              </>
+              <span>
+                Đã tưới <b className="font-semibold text-[#162b3d]">{totalCount}</b> lần
+              </span>
             )}
           </div>
         </div>
 
-        {/* Right HUD: Chỉ ở /admin mới có nút Danh sách lời nhắn và nút chuyển sang trang thường */}
+        {/* Right HUD (chỉ ở /admin) */}
         {isAdminPage && (
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             {onOpenBranchesDrawer && (
               <button
                 type="button"
                 onClick={onOpenBranchesDrawer}
-                className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-amber-300/40 bg-slate-900/85 px-3.5 text-xs font-bold text-amber-200 shadow-lg backdrop-blur-md transition hover:bg-slate-800"
+                className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[#c5daf0] bg-white/95 px-3.5 text-xs font-semibold text-[#162b3d] shadow-[0_6px_18px_rgba(18,52,86,0.12)] backdrop-blur-md transition hover:bg-white active:scale-95"
               >
-                <ScrollText className="h-4 w-4 text-amber-400" />
-                <span>Danh sách lời nhắn ({branchCount})</span>
+                <ScrollText className="h-4 w-4 text-[#d44572]" />
+                <span>Lời nhắn ({branchCount})</span>
               </button>
             )}
 
             <Link
               href="/"
-              className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-white/20 bg-slate-900/85 px-3.5 text-xs font-bold text-slate-100 shadow-lg backdrop-blur-md transition hover:bg-slate-800"
+              className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[#c5daf0] bg-white/95 px-3.5 text-xs font-semibold text-[#162b3d] shadow-[0_6px_18px_rgba(18,52,86,0.12)] backdrop-blur-md transition hover:bg-white active:scale-95"
             >
-              <Home className="h-4 w-4 text-sky-300" />
-              <span>Trang thường</span>
+              <Home className="h-4 w-4 text-[#1d5ec4]" />
+              <span>Trang khách</span>
             </Link>
+
+            {onLockGarden && (
+              <button
+                type="button"
+                onClick={onLockGarden}
+                title="Khóa màn hình PIN"
+                className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-[#f1bfd0] bg-[#fff5f7]/95 px-3.5 text-xs font-semibold text-[#9e2249] shadow-[0_6px_18px_rgba(18,52,86,0.10)] backdrop-blur-md transition hover:bg-[#fae2ea] active:scale-95"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Khóa PIN</span>
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {/* Friendly Database Setup Banner if MONGODB_URI still has <db_password> */}
+      {/* Database Setup Banner */}
       {dbConfigWarning && (
-        <div className="pointer-events-auto max-w-xl rounded-2xl border border-amber-400/50 bg-amber-950/90 px-3.5 py-2 text-xs text-amber-100 shadow-lg">
+        <div className="pointer-events-auto max-w-xl rounded-2xl border border-[#ebd09d] bg-[#fff9ef]/95 px-3.5 py-2 text-xs text-[#6b3c0b] shadow-[0_8px_20px_rgba(18,52,86,0.10)] backdrop-blur-md">
           <div className="flex items-start gap-2">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#b45309]" />
             <div>
-              <p className="font-bold text-amber-200">
+              <p className="font-semibold text-[#6b3c0b]">
                 {dbConfigWarning.message}
               </p>
-              <p className="mt-0.5 text-[11px] text-amber-100/90">
+              <p className="mt-0.5 text-[11px] text-[#854d0e]">
                 {dbConfigWarning.guide}
               </p>
             </div>

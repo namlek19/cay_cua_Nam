@@ -9,7 +9,6 @@ import {
   Globe,
   Droplets,
   ScrollText,
-  Filter,
 } from "lucide-react";
 
 export default function BranchesDrawer({
@@ -20,6 +19,21 @@ export default function BranchesDrawer({
   onOpenScroll,
 }) {
   const [filterMode, setFilterMode] = useState("all");
+
+  const counts = useMemo(() => {
+    let hasNoteCount = 0;
+    let publicCount = 0;
+    let secretCount = 0;
+    for (let i = 0; i < branches.length; i++) {
+      const b = branches[i];
+      const hasNote = Boolean(b.hasNote || (b.note && b.note.trim() !== ""));
+      if (!hasNote) continue;
+      hasNoteCount++;
+      if (b.isPublic === false) secretCount++;
+      else publicCount++;
+    }
+    return { hasNoteCount, publicCount, secretCount };
+  }, [branches]);
 
   const filteredBranches = useMemo(() => {
     return branches.filter((b, index) => {
@@ -41,8 +55,9 @@ export default function BranchesDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/55 backdrop-blur-xs"
+            className="fixed inset-0 z-40 bg-[#0e2236]/40 backdrop-blur-sm"
           />
 
           <motion.aside
@@ -50,21 +65,19 @@ export default function BranchesDrawer({
             initial={{ x: "100%" }}
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            className="fixed right-0 top-0 z-50 flex h-[100dvh] w-full max-w-md flex-col border-l border-white/20 bg-slate-900 text-white shadow-2xl"
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            className="fixed right-0 top-0 z-50 flex h-[100dvh] w-full max-w-md flex-col border-l border-[#cde0f2] bg-[#fbfdff] text-[#162b3d] shadow-[0_20px_60px_rgba(16,42,72,0.22)]"
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-white/10 bg-slate-900 px-5 py-4">
+            <div className="flex items-center justify-between border-b border-[#e3eef8] bg-white px-5 pb-3.5 pt-[calc(1rem+env(safe-area-inset-top,0px))]">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/20 text-amber-300">
-                  <BookOpen className="h-5 w-5" />
-                </div>
+                <BookOpen className="h-5 w-5 shrink-0 text-[#d44572]" />
                 <div>
-                  <h2 className="text-base font-bold text-amber-200 sm:text-lg">
-                    Danh Sách Lời Nhắn & Lượt Tưới
+                  <h2 className="text-base font-bold text-[#162b3d] sm:text-lg">
+                    Lời nhắn &amp; lượt tưới
                   </h2>
-                  <p className="text-xs text-slate-300">
-                    Tổng cộng {branches.length} bông hoa trên sân
+                  <p className="text-xs text-[#4b657a] tabular-nums">
+                    {branches.length} bông hoa • {counts.hasNoteCount} lời nhắn
                   </p>
                 </div>
               </div>
@@ -73,26 +86,21 @@ export default function BranchesDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng danh sách lời nhắn"
-                className="rounded-full border border-white/15 bg-slate-800 p-2 text-slate-200 transition hover:bg-slate-700"
+                className="rounded-full border border-[#cde0f2] bg-[#f2f7fc] p-2 text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-90"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Filter Bar */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 bg-slate-950/50 px-4 py-2.5 text-xs">
-              <span className="mr-1 inline-flex items-center gap-1 font-medium text-slate-300">
-                <Filter className="h-3.5 w-3.5 text-amber-400" />
-                Bộ lọc:
-              </span>
-
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-[#e3eef8] bg-[#f4f9fe] px-4 py-2.5 text-xs">
               <button
                 type="button"
                 onClick={() => setFilterMode("all")}
-                className={`rounded-full px-3 py-1 font-medium transition ${
+                className={`rounded-full px-3 py-1 font-semibold transition active:scale-95 tabular-nums ${
                   filterMode === "all"
-                    ? "bg-amber-400 text-slate-950 shadow"
-                    : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    ? "bg-[#d44572] text-white"
+                    : "border border-[#d5e4f3] bg-white text-[#4b657a] hover:bg-[#edf4fe]"
                 }`}
               >
                 Tất cả ({branches.length})
@@ -101,57 +109,55 @@ export default function BranchesDrawer({
               <button
                 type="button"
                 onClick={() => setFilterMode("hasNote")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition active:scale-95 tabular-nums ${
                   filterMode === "hasNote"
-                    ? "bg-sky-400 text-slate-950 shadow"
-                    : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    ? "bg-[#1d5ec4] text-white"
+                    : "border border-[#d5e4f3] bg-white text-[#4b657a] hover:bg-[#edf4fe]"
                 }`}
               >
                 <ScrollText className="h-3 w-3" />
-                Có lời nhắn
+                Có thư ({counts.hasNoteCount})
               </button>
 
               <button
                 type="button"
                 onClick={() => setFilterMode("public")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition active:scale-95 tabular-nums ${
                   filterMode === "public"
-                    ? "bg-emerald-400 text-slate-950 shadow"
-                    : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    ? "bg-[#1c6b3a] text-white"
+                    : "border border-[#d5e4f3] bg-white text-[#4b657a] hover:bg-[#ebf8ef]"
                 }`}
               >
                 <Globe className="h-3 w-3" />
-                Công khai
+                Công khai ({counts.publicCount})
               </button>
 
               <button
                 type="button"
                 onClick={() => setFilterMode("secret")}
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-medium transition ${
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 font-semibold transition active:scale-95 tabular-nums ${
                   filterMode === "secret"
-                    ? "bg-rose-400 text-slate-950 shadow"
-                    : "bg-slate-800 text-slate-200 hover:bg-slate-700"
+                    ? "bg-[#9e2249] text-white"
+                    : "border border-[#d5e4f3] bg-white text-[#4b657a] hover:bg-[#fdf0f4]"
                 }`}
               >
                 <Lock className="h-3 w-3" />
-                Bí mật
+                Bí mật ({counts.secretCount})
               </button>
             </div>
 
             {/* Flower & Note List */}
-            <div className="custom-scrollbar flex-1 space-y-3 overflow-y-auto p-4">
+            <div className="custom-scrollbar flex-1 space-y-2.5 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
               {filteredBranches.length === 0 ? (
-                <div className="flex h-64 flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-slate-800/50 p-6 text-center text-slate-300">
-                  <p className="text-sm font-medium">
-                    Chưa có lời nhắn hay bông hoa nào trong danh mục này.
-                  </p>
+                <div className="flex h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-[#c8dcf0] bg-[#f4f9fe] p-6 text-center text-[#4b657a]">
+                  <p className="text-sm font-medium">Chưa có mục nào.</p>
                 </div>
               ) : (
                 filteredBranches.map((branch) => {
                   const displayName =
                     branch.name && branch.name.trim() !== ""
-                      ? branch.name
-                      : "Người Ẩn Danh";
+                      ? branch.name.trim()
+                      : "Ẩn danh";
                   const count = branch.waterCountOnBranch || 1;
                   const hasNote = Boolean(
                     branch.hasNote || (branch.note && branch.note.trim() !== "")
@@ -162,29 +168,27 @@ export default function BranchesDrawer({
                   return (
                     <div
                       key={branch._id}
-                      className={`group relative rounded-2xl border p-3.5 transition ${
-                        isSecret
-                          ? "border-rose-400/30 bg-slate-800/90"
-                          : "border-amber-400/25 bg-slate-800/90"
+                      className={`rounded-2xl border bg-white p-3.5 shadow-[0_2px_8px_rgba(18,52,86,0.05)] ${
+                        isSecret ? "border-[#f1bfd0]" : "border-[#d8e6f4]"
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-300">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#fdf1f5] text-xs font-bold text-[#9e254c] tabular-nums">
                             #{branch._orderIndex}
                           </span>
                           <div>
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-sm font-bold text-amber-100">
+                              <span className="text-sm font-bold text-[#162b3d]">
                                 {displayName}
                               </span>
-                              <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-[#edf4fe] px-2 py-0.5 text-[11px] font-semibold text-[#184a9e] tabular-nums">
                                 <Droplets className="h-3 w-3" />
-                                đã tưới {count} lần
+                                {count} nháy
                               </span>
                             </div>
-                            <span className="text-[11px] text-slate-400">
-                              Ngày: {branch.dateStr}
+                            <span className="text-[11px] text-[#627d93]">
+                              {branch.dateStr}
                             </span>
                           </div>
                         </div>
@@ -192,12 +196,12 @@ export default function BranchesDrawer({
                         {hasNote && (
                           <div>
                             {isSecret ? (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-medium text-rose-200">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#f1bfd0] bg-[#fdf0f4] px-2.5 py-0.5 text-[11px] font-semibold text-[#9e2249]">
                                 <Lock className="h-3 w-3" />
                                 Bí mật
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-[#b7e4c7] bg-[#ebf8ef] px-2.5 py-0.5 text-[11px] font-semibold text-[#1c6b3a]">
                                 <Globe className="h-3 w-3" />
                                 Công khai
                               </span>
@@ -209,29 +213,29 @@ export default function BranchesDrawer({
                       {hasNote ? (
                         <div className="mt-2.5">
                           {canReadNote ? (
-                            <div className="rounded-xl border border-amber-200/15 bg-slate-900 p-3">
-                              <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-amber-100/95">
+                            <div className="rounded-xl border border-[#e3eef8] bg-[#f7fbff] p-3">
+                              <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-[#2d465b]">
                                 “{branch.note}”
                               </p>
                               <button
                                 type="button"
                                 onClick={() => onOpenScroll(branch)}
-                                className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-300 underline-offset-2 hover:text-amber-200 hover:underline"
+                                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#fdf1f5] px-2.5 py-1 text-xs font-semibold text-[#9e254c] transition hover:bg-[#fae2ea] active:scale-95"
                               >
                                 <ScrollText className="h-3.5 w-3.5" />
-                                Mở cuộn thư đọc toàn văn
+                                Đọc thư
                               </button>
                             </div>
                           ) : (
-                            <div className="flex items-center gap-2 rounded-xl border border-rose-400/25 bg-rose-950/40 px-3 py-2 text-xs font-medium text-rose-200/90">
-                              <Lock className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                              <span>🔒 Lời nhắn bí mật (chỉ Nam được đọc)</span>
+                            <div className="flex items-center gap-2 rounded-xl border border-[#f1bfd0] bg-[#fdf0f4] px-3 py-2 text-xs font-medium text-[#9e2249]">
+                              <Lock className="h-3.5 w-3.5 shrink-0" />
+                              <span>Lời nhắn bí mật (chỉ Nam được đọc)</span>
                             </div>
                           )}
                         </div>
                       ) : (
-                        <p className="mt-2 text-xs italic text-slate-400">
-                          Đã tưới nước giúp Nam (không kèm lời nhắn).
+                        <p className="mt-2 text-xs text-[#627d93]">
+                          Chưa có lời nhắn
                         </p>
                       )}
                     </div>

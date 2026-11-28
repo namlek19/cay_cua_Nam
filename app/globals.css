@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -13,10 +17,62 @@ body {
   width: 100vw;
   height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  background-color: #3d8ee0;
+  color: #162b3d;
+}
+
+::selection {
+  background: #dbeafe;
+  color: #162b3d;
+}
+
+input,
+textarea {
+  caret-color: #1d5ec4;
+}
+
+:focus-visible {
+  outline: 2px solid #1d5ec4;
+  outline-offset: 2px;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background-color: #38bdf8;
+  -webkit-touch-callout: none;
+}
+
+img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+.overscroll-contain {
+  overscroll-behavior: contain;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes scrollSwing {
@@ -76,15 +132,15 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.12);
+  background: rgba(22, 43, 61, 0.08);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(217, 119, 6, 0.6);
+  background: rgba(29, 94, 196, 0.32);
   border-radius: 9999px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(217, 119, 6, 0.85);
+  background: rgba(29, 94, 196, 0.55);
 }

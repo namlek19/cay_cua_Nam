@@ -6,12 +6,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import {
   KeyRound,
-  LogOut,
   ArrowLeft,
   Delete,
 } from "lucide-react";
-import MeadowBackground from "@/components/MeadowBackground";
-import EnvironmentCanvas from "@/components/EnvironmentCanvas";
 import TopHudBar from "@/components/TopHudBar";
 import PhoenixTreeStage from "@/components/PhoenixTreeStage";
 import BranchesDrawer from "@/components/BranchesDrawer";
@@ -38,6 +35,7 @@ export default function AdminPage() {
   const [isWatering, setIsWatering] = useState(false);
   const [isSubmittingWater, setIsSubmittingWater] = useState(false);
   const [ownerWateredToday, setOwnerWateredToday] = useState(false);
+  const [celebrateBurst, setCelebrateBurst] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeScrollBranch, setActiveScrollBranch] = useState(null);
   const [toast, setToast] = useState(null);
@@ -196,11 +194,12 @@ export default function AdminPage() {
       const nextStage = getTreeStageInfo(data.treeState.totalCount).stage;
 
       if (nextStage > prevStage) {
+        setCelebrateBurst((c) => c + 1);
         confetti({
           particleCount: 100,
           spread: 75,
           origin: { y: 0.65 },
-          colors: ["#fbbf24", "#ef4444", "#38bdf8", "#4ade80"],
+          colors: ["#fbbf24", "#f472b6", "#38bdf8", "#4ade80"],
         });
       }
 
@@ -238,12 +237,6 @@ export default function AdminPage() {
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden select-none">
-      {/* Background Bầu trời có mây & Bãi cỏ cho cả PC và Mobile */}
-      <MeadowBackground />
-
-      {/* Ambient Sparkles, Falling Petals & Water Splash */}
-      <EnvironmentCanvas totalCount={totalCount} isWatering={isWatering} />
-
       {/* PIN Lock Screen Overlay when not unlocked */}
       <AnimatePresence>
         {!isUnlocked && (
@@ -252,24 +245,24 @@ export default function AdminPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-lg"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#0e2236]/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-md"
           >
             <motion.div
-              initial={{ scale: 0.9, y: 20, opacity: 0 }}
+              initial={{ scale: 0.96, y: 12, opacity: 0 }}
               animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.9, y: 20, opacity: 0 }}
-              className="w-full max-w-sm rounded-3xl border border-amber-300/35 bg-slate-900 p-6 text-white shadow-2xl"
+              exit={{ scale: 0.96, y: 10, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
+              className="w-full max-w-sm rounded-3xl border border-[#c8dcf0] bg-white p-6 text-[#162b3d] shadow-[0_24px_60px_rgba(16,42,72,0.24)]"
             >
               <div className="mb-5 flex flex-col items-center text-center">
-                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/50 bg-amber-500/20 text-amber-300 shadow-lg">
-                  <KeyRound className="h-7 w-7" />
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e5b6c5] bg-[#fdf1f5] text-[#d44572]">
+                  <KeyRound className="h-6 w-6" />
                 </div>
-                <h1 className="text-lg font-extrabold text-amber-200 sm:text-xl">
+                <h1 className="text-lg font-bold text-[#162b3d] sm:text-xl">
                   Khu Vườn Của Nam
                 </h1>
-                <p className="mt-1 text-xs text-slate-300">
-                  Nhập mã PIN 6 số để tưới cây, giữ chuỗi Streak & đọc toàn bộ
-                  lời nhắn.
+                <p className="mt-1 text-xs text-[#4b657a]">
+                  Nhập PIN 6 số để mở khu vườn.
                 </p>
               </div>
 
@@ -280,10 +273,10 @@ export default function AdminPage() {
                     return (
                       <div
                         key={idx}
-                        className={`flex h-11 w-10 items-center justify-center rounded-xl border text-lg font-bold transition ${
+                        className={`flex h-11 w-10 items-center justify-center rounded-2xl border text-lg font-bold transition ${
                           filled
-                            ? "border-amber-400 bg-amber-400/20 text-amber-200 shadow-sm"
-                            : "border-white/20 bg-white/5 text-slate-500"
+                            ? "border-[#e5a8b9] bg-[#fdf1f5] text-[#9e254c]"
+                            : "border-[#cde0f2] bg-[#f2f7fc] text-[#627d93]"
                         }`}
                       >
                         {filled ? "•" : ""}
@@ -305,12 +298,12 @@ export default function AdminPage() {
                       verifyAdminPin(clean, false);
                     }
                   }}
-                  placeholder="Hoặc gõ trực tiếp 6 số PIN..."
-                  className="w-full rounded-xl border border-white/15 bg-slate-800 px-3.5 py-2 text-center text-xs text-amber-100 placeholder-slate-400 outline-none focus:border-amber-400"
+                  placeholder="Nhập 6 số PIN"
+                  className="w-full rounded-2xl border border-[#c8dcf0] bg-[#f2f7fc] px-3.5 py-2.5 text-center text-xs text-[#162b3d] placeholder-[#627d93] outline-none transition focus:border-[#1d5ec4] focus:bg-white"
                 />
 
                 {pinError && (
-                  <p className="rounded-xl border border-rose-400/40 bg-rose-500/20 px-3 py-2 text-center text-xs font-semibold text-rose-200">
+                  <p className="rounded-xl border border-[#f1bfd0] bg-[#fdf0f4] px-3 py-2 text-center text-xs font-semibold text-[#9e2249]">
                     {pinError}
                   </p>
                 )}
@@ -321,7 +314,7 @@ export default function AdminPage() {
                       key={num}
                       type="button"
                       onClick={() => handleDigitPress(num)}
-                      className="h-11 rounded-xl border border-white/15 bg-slate-800 text-base font-bold text-white transition hover:bg-slate-700 active:scale-95"
+                      className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-base font-bold text-[#162b3d] transition hover:bg-[#e6f0fa] active:scale-95"
                     >
                       {num}
                     </button>
@@ -332,14 +325,14 @@ export default function AdminPage() {
                       setPinInput("");
                       setPinError("");
                     }}
-                    className="h-11 rounded-xl border border-white/15 bg-slate-800 text-xs font-semibold text-slate-300 transition hover:bg-slate-700"
+                    className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-xs font-semibold text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-95"
                   >
                     Xóa hết
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDigitPress(0)}
-                    className="h-11 rounded-xl border border-white/15 bg-slate-800 text-base font-bold text-white transition hover:bg-slate-700 active:scale-95"
+                    className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-base font-bold text-[#162b3d] transition hover:bg-[#e6f0fa] active:scale-95"
                   >
                     0
                   </button>
@@ -347,7 +340,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={handleBackspace}
                     aria-label="Xóa 1 số"
-                    className="flex h-11 items-center justify-center rounded-xl border border-white/15 bg-slate-800 text-slate-200 transition hover:bg-slate-700"
+                    className="flex h-11 items-center justify-center rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-95"
                   >
                     <Delete className="h-4 w-4" />
                   </button>
@@ -356,19 +349,19 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={isVerifying || pinInput.length !== 6}
-                  className="w-full rounded-xl bg-amber-500 py-3 text-sm font-extrabold text-slate-950 shadow-lg transition hover:bg-amber-400 disabled:opacity-50"
+                  className="w-full rounded-2xl bg-[#d44572] py-3 text-sm font-semibold text-white transition hover:bg-[#bc3661] active:scale-[0.98] disabled:opacity-50"
                 >
-                  {isVerifying ? "Đang kiểm tra PIN..." : "Mở Khóa"}
+                  {isVerifying ? "Đang kiểm tra..." : "Mở khóa"}
                 </button>
               </form>
 
-              <div className="mt-4 flex items-center justify-center border-t border-white/10 pt-3">
+              <div className="mt-4 flex items-center justify-center border-t border-[#e3eef8] pt-3">
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 transition hover:text-amber-300"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4b657a] transition hover:text-[#1d5ec4]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
-                  Chuyển sang trang thường (/)
+                  Về trang khách
                 </Link>
               </div>
             </motion.div>
@@ -387,6 +380,7 @@ export default function AdminPage() {
             isAdminPage={true}
             branchCount={branches.length}
             onOpenBranchesDrawer={() => setIsDrawerOpen(true)}
+            onLockGarden={handleLockGarden}
             dbConfigWarning={dbConfigWarning}
           />
 
@@ -398,10 +392,10 @@ export default function AdminPage() {
                 initial={{ opacity: 0, y: -20, x: "-50%" }}
                 animate={{ opacity: 1, y: 0, x: "-50%" }}
                 exit={{ opacity: 0, y: -20, x: "-50%" }}
-                className={`fixed left-1/2 top-24 z-50 flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold shadow-2xl backdrop-blur-md sm:text-sm ${
+                className={`fixed left-1/2 top-24 z-50 flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-[0_10px_28px_rgba(18,52,86,0.16)] backdrop-blur-md sm:text-sm ${
                   toast.type === "error"
-                    ? "border-rose-400/50 bg-rose-950/90 text-rose-100"
-                    : "border-emerald-400/50 bg-emerald-950/90 text-emerald-100"
+                    ? "border-[#f1bfd0] bg-[#fff5f7]/95 text-[#9e2249]"
+                    : "border-[#b7e4c7] bg-[#f4fbf6]/95 text-[#1c6b3a]"
                 }`}
               >
                 <span>{toast.message}</span>
@@ -409,29 +403,17 @@ export default function AdminPage() {
             )}
           </AnimatePresence>
 
-          {/* 10-Stage Phoenix Tree, Icon Bình Tưới cạnh cây & Hoa Đỏ trên sân */}
+          {/* 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân */}
           <PhoenixTreeStage
             totalCount={totalCount}
             branches={branches}
             isAdmin={true}
             isWatering={isWatering}
+            celebrateBurst={celebrateBurst}
             disabledWater={isSubmittingWater}
             onWaterClick={handleOwnerWater}
             onOpenScroll={handleOpenScroll}
           />
-
-          {/* Nút khóa PIN nhỏ gọn góc dưới phải cho Nam */}
-          <div className="pointer-events-none absolute bottom-3 right-3 z-30">
-            <button
-              type="button"
-              onClick={handleLockGarden}
-              title="Khóa màn hình PIN"
-              className="pointer-events-auto inline-flex items-center justify-center gap-1.5 rounded-full border border-white/20 bg-slate-900/85 px-3.5 py-2 text-xs font-semibold text-slate-200 shadow-lg transition hover:bg-slate-800"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Khóa PIN</span>
-            </button>
-          </div>
 
           {/* Drawer danh sách toàn bộ lời nhắn & lượt tưới (chỉ có ở /admin) */}
           <BranchesDrawer

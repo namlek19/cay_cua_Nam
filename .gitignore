@@ -1,35 +1,55 @@
-# dependencies
+# Dependencies & package managers
 /node_modules
 /.pnp
 .pnp.js
 .yarn/install-state.gz
 
-# testing
+# Testing & coverage
 /coverage
 
-# next.js
+# Next.js & build outputs
 /.next/
+/.next-dev/
 /out/
+/build/
+/.turbo/
 
-# production
-/build
+# Deployment
+/.vercel
 
-# misc
-.DS_Store
-*.pem
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# local env files
+# Environment & secrets (never commit MONGODB_URI or ADMIN_PIN)
+.env
+.env.*
 .env*.local
+!.env.example
 
-# vercel
-.vercel
+# AI agent skills & local tooling
+.agents/
+.agent/
+.claude/
+.cursor/
+.gemini/
+skills-lock.json
 
-# typescript
+# TypeScript
 *.tsbuildinfo
 next-env.d.ts
 
+# Logs & certificates
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+*.pem
+
+# IDE & editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+Thumbs.db
+Desktop.ini

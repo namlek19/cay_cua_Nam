@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
-import MeadowBackground from "@/components/MeadowBackground";
-import EnvironmentCanvas from "@/components/EnvironmentCanvas";
 import TopHudBar from "@/components/TopHudBar";
 import PhoenixTreeStage from "@/components/PhoenixTreeStage";
 import GuestWaterModal from "@/components/GuestWaterModal";
@@ -43,6 +41,7 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isWatering, setIsWatering] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [celebrateBurst, setCelebrateBurst] = useState(0);
 
   const [isWaterModalOpen, setIsWaterModalOpen] = useState(false);
   const [modalInitialMode, setModalInitialMode] = useState("name");
@@ -124,11 +123,12 @@ export default function HomePage() {
     const nextStage = getTreeStageInfo(nextTotal).stage;
 
     if (nextStage > prevStage) {
+      setCelebrateBurst((c) => c + 1);
       confetti({
         particleCount: 80,
         spread: 70,
         origin: { y: 0.65 },
-        colors: ["#fbbf24", "#ef4444", "#38bdf8", "#4ade80"],
+        colors: ["#fbbf24", "#f472b6", "#38bdf8", "#4ade80"],
       });
     }
 
@@ -143,7 +143,7 @@ export default function HomePage() {
 
     if (myTodayWaterCount >= 10) {
       showToast(
-        "Hôm nay bạn đã tưới đủ 10/10 lần rồi, mai quay lại tưới tiếp nhé!",
+        "Hôm nay bạn đã tưới đủ 10/10 lần, mai quay lại nhé!",
         "warning"
       );
       return;
@@ -183,7 +183,7 @@ export default function HomePage() {
         }
         showToast(
           data.error ||
-            "Hôm nay bạn đã tưới đủ 10/10 lần rồi, mai quay lại tưới tiếp nhé!",
+            "Hôm nay bạn đã tưới đủ 10/10 lần, mai quay lại nhé!",
           "warning"
         );
         return;
@@ -219,10 +219,10 @@ export default function HomePage() {
         setModalInitialMode("name");
         setIsWaterModalOpen(true);
       } else {
-        showToast("Đã tưới nước giúp Nam thành công!", "success");
+        showToast("Đã tưới giúp Nam!", "success");
       }
     } catch {
-      showToast("Có lỗi kết nối khi tưới cây, vui lòng thử lại!", "error");
+      showToast("Lỗi kết nối, vui lòng thử lại.", "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -295,7 +295,7 @@ export default function HomePage() {
         }
       }
       showToast(
-        data.message || "Đã lưu thông tin trên bông hoa đỏ!",
+        data.message || "Đã lưu trên bông hoa của bạn.",
         "success"
       );
       return true;
@@ -348,12 +348,6 @@ export default function HomePage() {
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden select-none">
-      {/* Background Bầu trời có mây & Bãi cỏ cho cả PC và Mobile */}
-      <MeadowBackground />
-
-      {/* Ambient Sparkles, Falling Petals (Stage 6+) & Water Splash Layer */}
-      <EnvironmentCanvas totalCount={totalCount} isWatering={isWatering} />
-
       {/* Top HUD Bar */}
       <TopHudBar
         totalCount={totalCount}
@@ -372,10 +366,10 @@ export default function HomePage() {
             initial={{ opacity: 0, y: -20, x: "-50%" }}
             animate={{ opacity: 1, y: 0, x: "-50%" }}
             exit={{ opacity: 0, y: -20, x: "-50%" }}
-            className={`fixed left-1/2 top-24 z-50 flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold shadow-2xl backdrop-blur-md sm:text-sm ${
+            className={`fixed left-1/2 top-24 z-50 flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold shadow-[0_10px_28px_rgba(18,52,86,0.16)] backdrop-blur-md sm:text-sm ${
               toast.type === "warning" || toast.type === "error"
-                ? "border-rose-400/50 bg-rose-950/90 text-rose-100"
-                : "border-emerald-400/50 bg-emerald-950/90 text-emerald-100"
+                ? "border-[#f1bfd0] bg-[#fff5f7]/95 text-[#9e2249]"
+                : "border-[#b7e4c7] bg-[#f4fbf6]/95 text-[#1c6b3a]"
             }`}
           >
             <span>{toast.message}</span>
@@ -383,12 +377,13 @@ export default function HomePage() {
         )}
       </AnimatePresence>
 
-      {/* Centerpiece: 10-Stage Phoenix Tree, Icon Bình Tưới cạnh cây & Hoa Đỏ trên sân */}
+      {/* Centerpiece: 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân */}
       <PhoenixTreeStage
         totalCount={totalCount}
         branches={branches}
         isAdmin={false}
         isWatering={isWatering}
+        celebrateBurst={celebrateBurst}
         disabledWater={isSubmitting || isLoading}
         onWaterClick={handleWaterButtonClick}
         onOpenScroll={handleOpenScroll}
