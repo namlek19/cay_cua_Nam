@@ -4,7 +4,13 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Lock, Globe, Calendar, Droplets } from "lucide-react";
 
-export default function ScrollModal({ branch, onClose }) {
+export default function ScrollModal({
+  branch,
+  onClose,
+  isAdmin = false,
+  onToggleVisibility,
+  isTogglingVisibility = false,
+}) {
   if (!branch) return null;
 
   const displayName =
@@ -84,12 +90,36 @@ export default function ScrollModal({ branch, onClose }) {
               </p>
             </div>
 
-            {/* Footer Date */}
-            <div className="flex items-center justify-between border-t border-[#5b351e]/15 pt-2 text-xs text-[#69432a]">
+            {/* Footer Date & Admin Visibility Toggle */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#5b351e]/15 pt-2 text-xs text-[#69432a]">
               <span className="inline-flex items-center gap-1 font-medium">
                 <Calendar className="h-3.5 w-3.5" />
                 {branch.dateStr || "Hôm nay"}
               </span>
+
+              {isAdmin && onToggleVisibility && (
+                <button
+                  type="button"
+                  disabled={isTogglingVisibility}
+                  onClick={() => onToggleVisibility(branch)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition active:scale-95 disabled:opacity-60 ${
+                    isSecret
+                      ? "border-[#1c6b3a]/30 bg-[#1c6b3a]/15 text-[#185c32] hover:bg-[#1c6b3a]/25"
+                      : "border-[#9e2249]/30 bg-[#9e2249]/15 text-[#8a1c3f] hover:bg-[#9e2249]/25"
+                  }`}
+                >
+                  {isSecret ? (
+                    <Globe className="h-3.5 w-3.5" />
+                  ) : (
+                    <Lock className="h-3.5 w-3.5" />
+                  )}
+                  {isTogglingVisibility
+                    ? "Đang đổi..."
+                    : isSecret
+                      ? "Chuyển công khai"
+                      : "Chuyển bí mật"}
+                </button>
+              )}
             </div>
           </div>
         </motion.div>

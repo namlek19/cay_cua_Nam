@@ -38,6 +38,7 @@ export default function AdminPage() {
   const [celebrateBurst, setCelebrateBurst] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeScrollBranch, setActiveScrollBranch] = useState(null);
+  const [togglingBranchId, setTogglingBranchId] = useState(null);
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = "success") => {
@@ -221,6 +222,52 @@ export default function AdminPage() {
   const handleOpenScroll = (branch) => {
     if (!branch) return;
     setActiveScrollBranch(branch);
+  };
+
+  const handleToggleVisibility = async (branch) => {
+    if (!branch?._id || !verifiedPin || togglingBranchId) return;
+
+    const nextIsPublic = !(branch.isPublic !== false);
+    setTogglingBranchId(branch._id);
+
+    try {
+      const res = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggleVisibility",
+          pin: verifiedPin,
+          branchId: branch._id,
+          isPublic: nextIsPublic,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        showToast(data.error || "Không thể đổi trạng thái lời nhắn.", "error");
+        return;
+      }
+
+      setBranches(data.branches || []);
+      setActiveScrollBranch((prev) =>
+        prev && prev._id === branch._id
+          ? data.updatedBranch || { ...prev, isPublic: nextIsPublic }
+          : prev
+      );
+      if (data.dbConfigWarning) setDbConfigWarning(data.dbConfigWarning);
+
+      showToast(
+        data.message ||
+          (nextIsPublic
+            ? "Đã chuyển thư sang Công khai."
+            : "Đã chuyển thư sang Bí mật."),
+        "success"
+      );
+    } catch {
+      showToast("Lỗi kết nối khi đổi trạng thái lời nhắn.", "error");
+    } finally {
+      setTogglingBranchId(null);
+    }
   };
 
   const handleLockGarden = () => {
@@ -425,12 +472,19 @@ export default function AdminPage() {
               setIsDrawerOpen(false);
               handleOpenScroll(branch);
             }}
+            onToggleVisibility={handleToggleVisibility}
+            togglingBranchId={togglingBranchId}
           />
 
           {/* Modal: Read Any Scroll (Public & Locked Secret) on /assets/scroll_open_bg.png */}
           <ScrollModal
             branch={activeScrollBranch}
             onClose={() => setActiveScrollBranch(null)}
+            isAdmin={true}
+            onToggleVisibility={handleToggleVisibility}
+            isTogglingVisibility={Boolean(
+              activeScrollBranch && togglingBranchId === activeScrollBranch._id
+            )}
           />
         </>
       )}

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectDB, DatabaseConfigError, getMemoryFallback } from "@/lib/mongodb";
 import { TreeState, Branch } from "@/models/TreeData";
 import { getDaysDifference, ensureFlowerPosition } from "@/lib/serverUtils";
@@ -38,7 +39,7 @@ export async function POST(request) {
     body = {};
   }
 
-  const { action, pin } = body;
+  const { action, pin, branchId, isPublic } = body;
   const expectedPin = process.env.ADMIN_PIN || "123456";
 
   if (!pin || String(pin) !== String(expectedPin)) {
@@ -51,7 +52,11 @@ export async function POST(request) {
     );
   }
 
-  if (action !== "verify" && action !== "water") {
+  if (
+    action !== "verify" &&
+    action !== "water" &&
+    action !== "toggleVisibility"
+  ) {
     return NextResponse.json(
       {
         ok: false,
@@ -161,6 +166,66 @@ export async function POST(request) {
         branches: formatAdminBranches(rawBranches),
       });
     }
+
+    if (action === "toggleVisibility") {
+      if (
+        !branchId ||
+        typeof branchId !== "string" ||
+        !mongoose.Types.ObjectId.isValid(branchId)
+      ) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "ID lời nhắn không hợp lệ.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const target = await Branch.findById(branchId);
+      if (!target) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Không tìm thấy lời nhắn.",
+          },
+          { status: 404 }
+        );
+      }
+
+      if (!(typeof target.note === "string" && target.note.trim() !== "")) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: "Bông hoa này chưa có lời nhắn.",
+          },
+          { status: 400 }
+        );
+      }
+
+      const nextIsPublic =
+        typeof isPublic === "boolean"
+          ? isPublic
+          : !(target.isPublic !== false);
+      target.isPublic = nextIsPublic;
+      await target.save();
+
+      const rawBranches = await Branch.find({}).sort({ createdAt: 1 }).lean();
+      const formattedBranches = formatAdminBranches(rawBranches);
+      const updatedBranch =
+        formattedBranches.find((b) => b._id === String(target._id)) ||
+        formatAdminBranches([target])[0];
+
+      return NextResponse.json({
+        ok: true,
+        isAdmin: true,
+        updatedBranch,
+        branches: formattedBranches,
+        message: nextIsPublic
+          ? "Đã chuyển thư sang Công khai."
+          : "Đã chuyển thư sang Bí mật.",
+      });
+    }
   } catch (error) {
     if (error instanceof DatabaseConfigError) {
       const fallback = getMemoryFallback();
@@ -205,6 +270,67 @@ export async function POST(request) {
             memState.lastOwnerWaterDate = todayVN;
           }
         }
+      } else if (action === "toggleVisibility") {
+        if (!branchId) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: "ID lời nhắn không hợp lệ.",
+            },
+            { status: 400 }
+          );
+        }
+
+        const target = fallback.branches.find(
+          (b) => String(b._id) === String(branchId)
+        );
+        if (!target) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: "Không tìm thấy lời nhắn.",
+            },
+            { status: 404 }
+          );
+        }
+
+        if (!(typeof target.note === "string" && target.note.trim() !== "")) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: "Bông hoa này chưa có lời nhắn.",
+            },
+            { status: 400 }
+          );
+        }
+
+        const nextIsPublic =
+          typeof isPublic === "boolean"
+            ? isPublic
+            : !(target.isPublic !== false);
+        target.isPublic = nextIsPublic;
+
+        const sortedBranches = [...fallback.branches].sort(
+          (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
+        );
+        const formattedBranches = formatAdminBranches(sortedBranches);
+        const updatedBranch =
+          formattedBranches.find((b) => b._id === String(target._id)) ||
+          formatAdminBranches([target])[0];
+
+        return NextResponse.json({
+          ok: true,
+          isAdmin: true,
+          updatedBranch,
+          branches: formattedBranches,
+          message: nextIsPublic
+            ? "Đã chuyển thư sang Công khai."
+            : "Đã chuyển thư sang Bí mật.",
+          dbConfigWarning: {
+            message: error.message,
+            guide: error.guide,
+          },
+        });
       }
 
       const sortedBranches = [...fallback.branches].sort(

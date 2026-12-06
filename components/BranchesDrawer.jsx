@@ -17,6 +17,8 @@ export default function BranchesDrawer({
   branches = [],
   isAdmin = false,
   onOpenScroll,
+  onToggleVisibility,
+  togglingBranchId = null,
 }) {
   const [filterMode, setFilterMode] = useState("all");
 
@@ -217,14 +219,39 @@ export default function BranchesDrawer({
                               <p className="line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-[#2d465b]">
                                 “{branch.note}”
                               </p>
-                              <button
-                                type="button"
-                                onClick={() => onOpenScroll(branch)}
-                                className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#fdf1f5] px-2.5 py-1 text-xs font-semibold text-[#9e254c] transition hover:bg-[#fae2ea] active:scale-95"
-                              >
-                                <ScrollText className="h-3.5 w-3.5" />
-                                Đọc thư
-                              </button>
+                              <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenScroll(branch)}
+                                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#fdf1f5] px-2.5 py-1 text-xs font-semibold text-[#9e254c] transition hover:bg-[#fae2ea] active:scale-95"
+                                >
+                                  <ScrollText className="h-3.5 w-3.5" />
+                                  Đọc thư
+                                </button>
+                                {isAdmin && onToggleVisibility && (
+                                  <button
+                                    type="button"
+                                    disabled={togglingBranchId === branch._id}
+                                    onClick={() => onToggleVisibility(branch)}
+                                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition active:scale-95 disabled:opacity-60 ${
+                                      isSecret
+                                        ? "border-[#b7e4c7] bg-[#ebf8ef] text-[#1c6b3a] hover:bg-[#daf2e2]"
+                                        : "border-[#f1bfd0] bg-[#fdf0f4] text-[#9e2249] hover:bg-[#fae2ea]"
+                                    }`}
+                                  >
+                                    {isSecret ? (
+                                      <Globe className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <Lock className="h-3.5 w-3.5" />
+                                    )}
+                                    {togglingBranchId === branch._id
+                                      ? "Đang đổi..."
+                                      : isSecret
+                                        ? "Chuyển công khai"
+                                        : "Chuyển bí mật"}
+                                  </button>
+                                )}
+                              </div>
                             </div>
                           ) : (
                             <div className="flex items-center gap-2 rounded-xl border border-[#f1bfd0] bg-[#fdf0f4] px-3 py-2 text-xs font-medium text-[#9e2249]">
