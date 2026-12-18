@@ -1253,58 +1253,151 @@ function addPeachBud(mb, pos, dir, size, swayW) {
   mb.addTri(i3, i0, iTip);
 }
 
-// Sculpted 3-Tier Hoa Trà Lưu Ly (Xanh Lam Đậm -> Ngọc -> Trắng Sứ, nhụy Vàng Ánh Kim)
-function addCamelliaVisitorFlower(mb, x, y, z, scale, rotSeed, isMine, isLowPower) {
+// 4 Cohesive Botanical Visitor Flowers (harmonized with "Hồ Sương Mùa Xuân", luminous in all 4 moods):
+// 0: Trà Sứ Kem (Ivory-Cream Camellia — 3-tier cupped petals, honey core)
+// 1: Cúc Nắng Mật (Honey-Butter Daisy — 9 slender gently-arched petals, warm amber center)
+// 2: Lưu Ly Sương (Misty Periwinkle — 5 broad soft-pastel sky-blue petals, luminous ivory eye)
+// 3: Mai Anh Thảo Phấn (Blush-Apricot Cup — 6 cupped 2-tier tulip-like blossoms echoing the peach tree)
+function addBotanicalVisitorFlower(mb, x, y, z, scale, rotSeed, flowerType, isMine, isLowPower) {
   const swayW = 0.30;
-  const tiltVec = [Math.cos(rotSeed) * 0.14, 1.0, Math.sin(rotSeed) * 0.14];
-  const stemH = 0.38 * scale;
+  const tiltMag = flowerType === 2 ? 0.18 : 0.13;
+  const tiltVec = [Math.cos(rotSeed) * tiltMag, 1.0, Math.sin(rotSeed) * tiltMag];
+  const stemH = (flowerType === 3 ? 0.42 : flowerType === 1 ? 0.40 : 0.37) * scale;
 
   const p0 = [x, y - 0.02, z];
-  const p1 = [x + Math.cos(rotSeed) * 0.025 * scale, y + stemH * 0.35, z + Math.sin(rotSeed) * 0.025 * scale];
-  const p2 = [x - Math.cos(rotSeed) * 0.01 * scale, y + stemH * 0.7, z - Math.sin(rotSeed) * 0.01 * scale];
-  const p3 = [x + Math.cos(rotSeed) * 0.03 * scale, y + stemH, z + Math.sin(rotSeed) * 0.03 * scale];
+  const p1 = [x + Math.cos(rotSeed) * 0.024 * scale, y + stemH * 0.35, z + Math.sin(rotSeed) * 0.024 * scale];
+  const p2 = [x - Math.cos(rotSeed) * 0.01 * scale, y + stemH * 0.70, z - Math.sin(rotSeed) * 0.01 * scale];
+  const p3 = [x + Math.cos(rotSeed) * 0.028 * scale, y + stemH, z + Math.sin(rotSeed) * 0.028 * scale];
 
-  addSplineTube(mb, p0, p1, p2, p3, 0.022 * scale, 0.013 * scale, 4, 5, {
-    colStart: [0.08, 0.26, 0.10],
-    colEnd: [0.14, 0.38, 0.15],
+  addSplineTube(mb, p0, p1, p2, p3, 0.020 * scale, 0.012 * scale, 4, 5, {
+    colStart: [0.16, 0.34, 0.18],
+    colEnd: [0.26, 0.48, 0.24],
     swayBase: 0.0,
     swayTip: swayW,
   });
 
-  // Two deep-emerald curved leaves
-  addPeachLeaf(mb, [x, y + stemH * 0.30, z], [Math.cos(rotSeed), 0.38, Math.sin(rotSeed)], 0.27 * scale, 0.12 * scale, 0.2, swayW * 0.45);
-  addPeachLeaf(mb, [x, y + stemH * 0.44, z], [-Math.cos(rotSeed + 0.4), 0.42, -Math.sin(rotSeed + 0.4)], 0.24 * scale, 0.11 * scale, 0.25, swayW * 0.5);
+  // Two soft sage-emerald botanical leaves
+  addPeachLeaf(mb, [x, y + stemH * 0.28, z], [Math.cos(rotSeed), 0.38, Math.sin(rotSeed)], 0.24 * scale, 0.105 * scale, 0.22, swayW * 0.45);
+  addPeachLeaf(mb, [x, y + stemH * 0.44, z], [-Math.cos(rotSeed + 0.5), 0.42, -Math.sin(rotSeed + 0.5)], 0.21 * scale, 0.095 * scale, 0.26, swayW * 0.50);
 
   const { up, right, fwd } = makeBasis(tiltVec);
   const headOrigin = p3;
   const cols = isLowPower ? 3 : 4;
   const rows = isLowPower ? 4 : 5;
+  const mineLift = isMine ? 0.04 : 0.0;
 
-  // 5-sepal calyx under flower head
+  // Delicate 5-sepal calyx under blossom
   for (let s = 0; s < 5; s++) {
     const ang = (s / 5) * Math.PI * 2 + 0.3;
     const rad = v3.add(v3.scale(right, Math.cos(ang)), v3.scale(fwd, Math.sin(ang)));
     const side = v3.add(v3.scale(right, -Math.sin(ang)), v3.scale(fwd, Math.cos(ang)));
     addCurvedSurface(mb, 2, 2, swayW, (u, v) => {
-      const w = 0.22 * scale * 0.24 * (1 - v * 0.85);
-      const reach = 0.22 * scale * 0.65 * v;
+      const w = 0.20 * scale * 0.22 * (1 - v * 0.85);
+      const reach = 0.20 * scale * 0.58 * v;
       const lift = -0.02 * scale * Math.sin(v * Math.PI * 0.7);
       const pos = v3.add(headOrigin, v3.add(v3.scale(rad, reach), v3.add(v3.scale(side, u * w), v3.scale(up, lift))));
-      return { pos, col: v3.lerp([0.09, 0.28, 0.11], [0.18, 0.40, 0.16], v) };
+      return { pos, col: v3.lerp([0.16, 0.34, 0.18], [0.28, 0.48, 0.24], v) };
     });
   }
 
-  // 3-tier rounded spoon-cupped Camellia petals (4 + 5 + 6 = 15 petals)
-  const tiers = [
-    { count: 4, len: 0.17 * scale, maxW: 0.13 * scale, cupH: 0.14 * scale, cupIn: 0.44, rot: rotSeed },
-    { count: 5, len: 0.23 * scale, maxW: 0.165 * scale, cupH: 0.11 * scale, cupIn: 0.24, rot: rotSeed + 0.52 },
-    { count: 6, len: 0.28 * scale, maxW: 0.185 * scale, cupH: 0.065 * scale, cupIn: 0.08, rot: rotSeed + 0.26 },
-  ];
+  if (flowerType === 0) {
+    // 0: Trà Sứ Kem (Ivory-Cream Camellia — luminous pearl-ivory blossoms)
+    const tiers = [
+      { count: 4, len: 0.16 * scale, maxW: 0.13 * scale, cupH: 0.13 * scale, cupIn: 0.42, rot: rotSeed },
+      { count: 5, len: 0.22 * scale, maxW: 0.16 * scale, cupH: 0.10 * scale, cupIn: 0.22, rot: rotSeed + 0.52 },
+      { count: 6, len: 0.265 * scale, maxW: 0.18 * scale, cupH: 0.06 * scale, cupIn: 0.08, rot: rotSeed + 0.26 },
+    ];
+    const cBase = [0.89, 0.78, 0.67];
+    const cMid = [0.97, 0.93, 0.86];
+    const cRim = [1.0, 0.99, 0.95];
 
-  const baseBlue = isMine ? [0.06, 0.24, 0.74] : [0.08, 0.22, 0.66];
-  const midBlue = isMine ? [0.14, 0.44, 0.92] : [0.15, 0.42, 0.88];
-  const rimBlue = isMine ? [0.38, 0.70, 0.99] : [0.34, 0.66, 0.96];
-  const dewTip = [0.70, 0.89, 1.0];
+    for (let t = 0; t < tiers.length; t++) {
+      const tr = tiers[t];
+      for (let i = 0; i < tr.count; i++) {
+        const ang = tr.rot + (i / tr.count) * Math.PI * 2;
+        const rad = v3.add(v3.scale(right, Math.cos(ang)), v3.scale(fwd, Math.sin(ang)));
+        const side = v3.add(v3.scale(right, -Math.sin(ang)), v3.scale(fwd, Math.cos(ang)));
+        addCurvedSurface(mb, cols, rows, swayW, (u, v) => {
+          const shape = Math.sin(Math.pow(v, 0.54) * Math.PI);
+          const w = tr.maxW * 0.5 * shape * u;
+          const archOut = tr.len * (v - tr.cupIn * 0.22 * v * v);
+          const spoonCup = u * u * 0.028 * scale + Math.sin(v * Math.PI) * 0.018 * scale;
+          const h = tr.cupH * Math.pow(v, 0.72) + spoonCup + (t === 2 ? -0.018 * scale * v * v : 0);
+          const pos = v3.add(headOrigin, v3.add(v3.scale(rad, archOut), v3.add(v3.scale(side, w), v3.scale(up, h))));
+          let col = v3.lerp(cBase, cMid, smoothstep(0.0, 0.52, v));
+          col = v3.lerp(col, cRim, smoothstep(0.55, 1.0, v) * 0.85 + mineLift);
+          return { pos, col };
+        });
+      }
+    }
+    addEllipsoid(mb, v3.add(headOrigin, v3.scale(up, 0.032 * scale)), 0.044 * scale, 0.032 * scale, 0.044 * scale, 3, 6, [0.88, 0.56, 0.14], [1.0, 0.85, 0.36], swayW);
+    return;
+  }
+
+  if (flowerType === 1) {
+    // 1: Cúc Nắng Mật (Honey-Butter Daisy — 9 slender petals radiating around a golden dome)
+    const petalCount = isLowPower ? 8 : 9;
+    const cBase = [0.95, 0.78, 0.34];
+    const cMid = [0.99, 0.90, 0.58];
+    const cTip = [1.0, 0.97, 0.84];
+    const len = 0.28 * scale;
+    const maxW = 0.11 * scale;
+
+    for (let i = 0; i < petalCount; i++) {
+      const ang = rotSeed + (i / petalCount) * Math.PI * 2;
+      const rad = v3.add(v3.scale(right, Math.cos(ang)), v3.scale(fwd, Math.sin(ang)));
+      const side = v3.add(v3.scale(right, -Math.sin(ang)), v3.scale(fwd, Math.cos(ang)));
+      addCurvedSurface(mb, cols, rows, swayW, (u, v) => {
+        const shape = Math.sin(Math.pow(v, 0.62) * Math.PI);
+        const w = maxW * 0.5 * shape * u;
+        const archOut = len * v;
+        const h = (0.042 * Math.sin(v * Math.PI * 0.85) - 0.025 * v * v + u * u * 0.012) * scale;
+        const pos = v3.add(headOrigin, v3.add(v3.scale(rad, archOut), v3.add(v3.scale(side, w), v3.scale(up, h))));
+        let col = v3.lerp(cBase, cMid, smoothstep(0.0, 0.5, v));
+        col = v3.lerp(col, cTip, smoothstep(0.55, 1.0, v) * 0.9 + mineLift);
+        return { pos, col };
+      });
+    }
+    addEllipsoid(mb, v3.add(headOrigin, v3.scale(up, 0.036 * scale)), 0.068 * scale, 0.044 * scale, 0.068 * scale, 4, 7, [0.84, 0.48, 0.08], [0.99, 0.76, 0.20], swayW);
+    return;
+  }
+
+  if (flowerType === 2) {
+    // 2: Lưu Ly Sương (Misty Periwinkle — 5 broad rounded pastel-blue petals, luminous ivory heart)
+    const petalCount = 5;
+    const cHeart = [0.88, 0.94, 0.99];
+    const cMid = [0.56, 0.76, 0.95];
+    const cRim = [0.76, 0.89, 0.99];
+    const len = 0.26 * scale;
+    const maxW = 0.21 * scale;
+
+    for (let i = 0; i < petalCount; i++) {
+      const ang = rotSeed + (i / petalCount) * Math.PI * 2;
+      const rad = v3.add(v3.scale(right, Math.cos(ang)), v3.scale(fwd, Math.sin(ang)));
+      const side = v3.add(v3.scale(right, -Math.sin(ang)), v3.scale(fwd, Math.cos(ang)));
+      addCurvedSurface(mb, cols, rows, swayW, (u, v) => {
+        const shape = Math.sin(Math.pow(v, 0.46) * Math.PI);
+        const w = maxW * 0.5 * shape * u;
+        const archOut = len * (v - 0.05 * v * v);
+        const h = (0.055 * Math.pow(v, 0.7) + u * u * 0.018 - 0.015 * v * v) * scale;
+        const pos = v3.add(headOrigin, v3.add(v3.scale(rad, archOut), v3.add(v3.scale(side, w), v3.scale(up, h))));
+        let col = v3.lerp(cHeart, cMid, smoothstep(0.08, 0.46, v));
+        col = v3.lerp(col, cRim, smoothstep(0.62, 1.0, v) * 0.75 + mineLift);
+        return { pos, col };
+      });
+    }
+    addEllipsoid(mb, v3.add(headOrigin, v3.scale(up, 0.028 * scale)), 0.042 * scale, 0.028 * scale, 0.042 * scale, 3, 6, [0.92, 0.72, 0.16], [1.0, 0.91, 0.48], swayW);
+    return;
+  }
+
+  // 3: Mai Anh Thảo Phấn (Blush-Apricot Tulip-Cup — 6 tall soft-cupped petals echoing the peach tree)
+  const tiers = [
+    { count: 3, len: 0.21 * scale, maxW: 0.165 * scale, cupH: 0.19 * scale, cupIn: 0.52, rot: rotSeed },
+    { count: 3, len: 0.24 * scale, maxW: 0.18 * scale, cupH: 0.155 * scale, cupIn: 0.34, rot: rotSeed + Math.PI / 3 },
+  ];
+  const cBase = [0.87, 0.45, 0.58];
+  const cMid = [0.96, 0.69, 0.78];
+  const cRim = [1.0, 0.89, 0.92];
 
   for (let t = 0; t < tiers.length; t++) {
     const tr = tiers[t];
@@ -1313,33 +1406,19 @@ function addCamelliaVisitorFlower(mb, x, y, z, scale, rotSeed, isMine, isLowPowe
       const rad = v3.add(v3.scale(right, Math.cos(ang)), v3.scale(fwd, Math.sin(ang)));
       const side = v3.add(v3.scale(right, -Math.sin(ang)), v3.scale(fwd, Math.cos(ang)));
       addCurvedSurface(mb, cols, rows, swayW, (u, v) => {
-        const shape = Math.sin(Math.pow(v, 0.52) * Math.PI);
+        const shape = Math.sin(Math.pow(v, 0.50) * Math.PI);
         const w = tr.maxW * 0.5 * shape * u;
-        const archOut = tr.len * (v - tr.cupIn * 0.22 * v * v);
-        const spoonCup = u * u * 0.030 * scale + Math.sin(v * Math.PI) * 0.020 * scale;
-        const h = tr.cupH * Math.pow(v, 0.72) + spoonCup + (t === 2 ? -0.022 * scale * v * v : 0);
+        const archOut = tr.len * (v - tr.cupIn * 0.28 * v * v);
+        const spoonCup = u * u * 0.032 * scale + Math.sin(v * Math.PI) * 0.022 * scale;
+        const h = tr.cupH * Math.pow(v, 0.78) + spoonCup;
         const pos = v3.add(headOrigin, v3.add(v3.scale(rad, archOut), v3.add(v3.scale(side, w), v3.scale(up, h))));
-        let col = v3.lerp(baseBlue, midBlue, smoothstep(0.0, 0.52, v));
-        col = v3.lerp(col, rimBlue, smoothstep(0.48, 0.88, v) * 0.85);
-        col = v3.lerp(col, dewTip, smoothstep(0.82, 1.0, v) * 0.42 + u * u * 0.08);
+        let col = v3.lerp(cBase, cMid, smoothstep(0.0, 0.52, v));
+        col = v3.lerp(col, cRim, smoothstep(0.58, 1.0, v) * 0.88 + mineLift);
         return { pos, col };
       });
     }
   }
-
-  // Warm golden-amber pollen crown inside
-  addEllipsoid(
-    mb,
-    v3.add(headOrigin, v3.scale(up, 0.03 * scale)),
-    0.044 * scale,
-    0.032 * scale,
-    0.044 * scale,
-    3,
-    6,
-    [0.84, 0.46, 0.02],
-    [1.0, 0.80, 0.12],
-    swayW
-  );
+  addEllipsoid(mb, v3.add(headOrigin, v3.scale(up, 0.04 * scale)), 0.040 * scale, 0.034 * scale, 0.040 * scale, 3, 6, [0.92, 0.64, 0.20], [1.0, 0.88, 0.46], swayW);
 }
 
 function buildVisitorFlowersMesh(gl, currentFlowers, isLowPower) {
@@ -1350,17 +1429,19 @@ function buildVisitorFlowersMesh(gl, currentFlowers, isLowPower) {
     const branch = currentFlowers[i];
     const slot = FLOWER_SLOTS_50[i % FLOWER_SLOTS_50.length];
     const scale = branch.isMineToday ? 1.15 : 1.0;
-    addCamelliaVisitorFlower(
+    const flowerType = typeof slot.flowerType === "number" ? slot.flowerType : i % 4;
+    addBotanicalVisitorFlower(
       mb,
       slot.x,
       slot.y,
       slot.z,
       scale,
       slot.angle + i * 0.85,
+      flowerType,
       Boolean(branch.isMineToday),
       isLowPower
     );
-    anchors.push({ x: slot.x, y: slot.y + 0.44 * scale, z: slot.z });
+    anchors.push({ x: slot.x, y: slot.y + 0.34 * scale, z: slot.z });
   }
 
   return {
@@ -2890,7 +2971,7 @@ export default function PeachTreeScene3D({
             const pScale = clamp((6.5 / projPt.cw) * mobileMul, 0.64, 1.04);
             el.style.opacity = occluded ? "0.14" : "1";
             el.style.pointerEvents = occluded ? "none" : "auto";
-            el.style.transform = `translate3d(${projPt.sx.toFixed(1)}px, ${projPt.sy.toFixed(1)}px, 0) translate(-50%, -100%) scale(${pScale.toFixed(3)})`;
+            el.style.transform = `translate3d(${projPt.sx.toFixed(1)}px, ${projPt.sy.toFixed(1)}px, 0) translate(-50%, 4px) scale(${pScale.toFixed(3)})`;
             el.style.zIndex = String(Math.round((1 - projPt.depth) * 10) + 15);
           }
         }

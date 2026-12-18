@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB, DatabaseConfigError, getMemoryFallback } from "@/lib/mongodb";
 import { TreeState, Branch } from "@/models/TreeData";
-import { getDaysDifference, ensureFlowerPosition } from "@/lib/serverUtils";
+import {
+  syncStreakIfMissed,
+  applyDailyStreak,
+  ensureFlowerPosition,
+} from "@/lib/serverUtils";
 
 export const dynamic = "force-dynamic";
 
@@ -81,15 +85,8 @@ export async function POST(request) {
     }
 
     if (action === "verify") {
-      if (treeState.lastOwnerWaterDate) {
-        const diffDays = getDaysDifference(
-          todayVN,
-          treeState.lastOwnerWaterDate
-        );
-        if (diffDays !== null && diffDays > 1 && treeState.streak !== 0) {
-          treeState.streak = 0;
-          await treeState.save();
-        }
+      if (syncStreakIfMissed(treeState, todayVN)) {
+        await treeState.save();
       }
 
       const rawBranches = await Branch.find({}).sort({ createdAt: 1 }).lean();
@@ -130,20 +127,8 @@ export async function POST(request) {
       }
 
       treeState.ownerWaterCount += 1;
-
-      if (lastDate === null) {
-        treeState.streak = 1;
-        treeState.lastOwnerWaterDate = todayVN;
-      } else {
-        const diffDays = getDaysDifference(todayVN, lastDate);
-        if (diffDays === 1) {
-          treeState.streak += 1;
-          treeState.lastOwnerWaterDate = todayVN;
-        } else {
-          treeState.streak = 1;
-          treeState.lastOwnerWaterDate = todayVN;
-        }
-      }
+      treeState.lastOwnerWaterDate = todayVN;
+      applyDailyStreak(treeState, todayVN);
 
       await treeState.save();
 
@@ -232,15 +217,7 @@ export async function POST(request) {
       const memState = fallback.treeState;
 
       if (action === "verify") {
-        if (memState.lastOwnerWaterDate) {
-          const diffDays = getDaysDifference(
-            todayVN,
-            memState.lastOwnerWaterDate
-          );
-          if (diffDays !== null && diffDays > 1) {
-            memState.streak = 0;
-          }
-        }
+        syncStreakIfMissed(memState, todayVN);
       } else if (action === "water") {
         const lastDate = memState.lastOwnerWaterDate;
         if (lastDate === todayVN) {
@@ -257,19 +234,8 @@ export async function POST(request) {
         }
 
         memState.ownerWaterCount += 1;
-        if (lastDate === null) {
-          memState.streak = 1;
-          memState.lastOwnerWaterDate = todayVN;
-        } else {
-          const diffDays = getDaysDifference(todayVN, lastDate);
-          if (diffDays === 1) {
-            memState.streak += 1;
-            memState.lastOwnerWaterDate = todayVN;
-          } else {
-            memState.streak = 1;
-            memState.lastOwnerWaterDate = todayVN;
-          }
-        }
+        memState.lastOwnerWaterDate = todayVN;
+        applyDailyStreak(memState, todayVN);
       } else if (action === "toggleVisibility") {
         if (!branchId) {
           return NextResponse.json(

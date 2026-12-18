@@ -38,6 +38,9 @@ export default function TopHudBar({
   dbConfigWarning = null,
 }) {
   const stageInfo = getTreeStageInfo(totalCount);
+  const remainingToNext = stageInfo.nextStageCount
+    ? Math.max(0, stageInfo.nextStageCount - totalCount)
+    : 0;
   const [clock, setClock] = useState({ hm: "", dt: "" });
 
   useEffect(() => {
@@ -79,11 +82,16 @@ export default function TopHudBar({
                   {stageInfo.stage}{" "}
                   <span className="text-white/50">/ 10</span>
                 </span>
+                <span className="text-[10px] leading-tight text-white/65 sm:text-[11px]">
+                  {remainingToNext > 0
+                    ? `còn ${remainingToNext} lần`
+                    : "Cấp tối đa"}
+                </span>
               </div>
 
               <div className="flex flex-col items-start border-l border-white/25 pl-2.5 sm:items-end sm:pl-5">
                 <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
-                  Streak của Nam
+                  Streak
                 </span>
                 <span className="text-sm font-medium leading-snug text-[#ffe0b2] sm:text-base">
                   🔥 {streak} ngày

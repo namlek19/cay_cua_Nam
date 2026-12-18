@@ -70,8 +70,19 @@ export default function PhoenixTreeStage({
           const canClickFlowerToNote = !isAdmin && Boolean(branch.isMineToday);
           const canOpenThisScroll =
             hasNote && (isPublic || isAdmin || Boolean(branch.isMineToday));
-          const isExpanded =
-            activeFlowerId === branch._id || Boolean(branch.isMineToday);
+          const isExpanded = activeFlowerId === branch._id;
+
+          const handlePrimaryTap = () => {
+            if (canClickFlowerToNote && onClickMyBranch) {
+              onClickMyBranch(branch);
+            } else if (canOpenThisScroll && onOpenScroll) {
+              onOpenScroll(branch);
+            } else {
+              setActiveFlowerId((prev) =>
+                prev === branch._id ? null : branch._id
+              );
+            }
+          };
 
           return (
             <div
@@ -97,24 +108,37 @@ export default function PhoenixTreeStage({
                 isExpanded ? "!z-50" : "hover:!z-50"
               }`}
             >
-              {/* Pill gọn phía trên bông hoa: Tên + nút ! (nếu có) + Cuộn thư PNG (không đè cánh hoa) */}
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-[#a7c8ee] bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold text-[#143052] shadow-[0_4px_14px_rgba(14,42,74,0.18)] backdrop-blur-sm sm:text-[11px]">
+              {/* Nhãn không khung nằm gọn dưới cuống/gốc hoa (không bao giờ che bông hoa phía trên) */}
+              <div
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white transition-colors duration-150 sm:text-xs ${
+                  isExpanded
+                    ? "bg-[#0e1826]/55 backdrop-blur-sm"
+                    : "bg-transparent group-hover:bg-[#0e1826]/50 group-hover:backdrop-blur-sm"
+                }`}
+                style={{
+                  textShadow:
+                    "0 1px 8px rgba(6,16,26,0.85), 0 0 3px rgba(6,16,26,0.65)",
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => {
-                    setActiveFlowerId((prev) =>
-                      prev === branch._id ? null : branch._id
-                    );
-                    if (canClickFlowerToNote && onClickMyBranch) {
-                      onClickMyBranch(branch);
-                    }
-                  }}
+                  onClick={handlePrimaryTap}
                   className="cursor-pointer whitespace-nowrap leading-tight focus:outline-none"
                 >
-                  <span className={isExpanded ? "hidden" : "inline group-hover:hidden"}>
+                  <span
+                    className={
+                      isExpanded ? "hidden" : "inline group-hover:hidden"
+                    }
+                  >
                     {shortName}
                   </span>
-                  <span className={isExpanded ? "inline" : "hidden group-hover:inline tabular-nums"}>
+                  <span
+                    className={
+                      isExpanded
+                        ? "inline tabular-nums"
+                        : "hidden group-hover:inline tabular-nums"
+                    }
+                  >
                     {fullName} đã làm {waterTimes} nháy
                   </span>
                 </button>
@@ -133,14 +157,14 @@ export default function PhoenixTreeStage({
                       if (onClickMyBranch) onClickMyBranch(branch);
                     }}
                     title="Thêm tên hoặc lời nhắn"
-                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#d44572] text-[10px] font-bold leading-none text-white shadow-sm active:scale-90"
+                    className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#c95477] text-[10px] font-bold leading-none text-white shadow-sm active:scale-90"
                   >
                     !
                   </motion.button>
                 )}
 
-                {hasNote && (
-                  isPublic || isAdmin || branch.isMineToday ? (
+                {hasNote &&
+                  (isPublic || isAdmin || branch.isMineToday ? (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -154,41 +178,47 @@ export default function PhoenixTreeStage({
                             ? `Mở thư bí mật của ${fullName}`
                             : "Mở lời nhắn bí mật của bạn"
                       }
-                      className="-my-1 -mr-1 inline-flex shrink-0 cursor-pointer items-center p-0.5 transition-transform hover:scale-115 active:scale-95 focus:outline-none"
+                      className="-my-1.5 -mr-1.5 inline-flex shrink-0 cursor-pointer items-center p-1.5 transition-transform hover:scale-115 active:scale-95 focus:outline-none"
                     >
                       <img
-                        src={isPublic ? "/assets/scroll_public.png" : "/assets/scroll_locked.png"}
+                        src={
+                          isPublic
+                            ? "/assets/scroll_public.png"
+                            : "/assets/scroll_locked.png"
+                        }
                         alt={isPublic ? "Cuộn thư công khai" : "Cuộn thư bí mật"}
                         draggable={false}
-                        className="animate-scroll-swing h-5 w-auto object-contain drop-shadow-[0_2px_4px_rgba(32,20,16,0.28)] sm:h-6"
+                        className="animate-scroll-swing h-6 w-auto object-contain drop-shadow-[0_2px_6px_rgba(6,16,26,0.65)] sm:h-7"
                       />
                     </button>
                   ) : (
-                    <span className="-my-1 -mr-1 inline-flex shrink-0 items-center p-0.5">
+                    <span className="-my-1 -mr-1 inline-flex shrink-0 items-center p-1">
                       <img
                         src="/assets/scroll_locked.png"
                         alt="Cuộn thư bí mật"
                         draggable={false}
-                        className="h-5 w-auto object-contain opacity-90 drop-shadow-[0_2px_4px_rgba(20,16,12,0.30)] sm:h-6"
+                        className="h-6 w-auto object-contain opacity-90 drop-shadow-[0_2px_6px_rgba(6,16,26,0.65)] sm:h-7"
                       />
-                      <Lock className="-ml-1 h-2.5 w-2.5 text-[#9e2249]" />
+                      <Lock className="-ml-1 h-2.5 w-2.5 text-[#ffd1df]" />
                     </span>
-                  )
-                )}
+                  ))}
               </div>
 
-              {/* Vùng bấm vô hình khớp vào bông hoa 3D ngay dưới pill */}
-              <div
-                onClick={() => {
-                  setActiveFlowerId(branch._id);
-                  if (canClickFlowerToNote && onClickMyBranch) {
-                    onClickMyBranch(branch);
-                  } else if (canOpenThisScroll && onOpenScroll) {
-                    onOpenScroll(branch);
-                  }
-                }}
-                title={`${fullName} đã làm ${waterTimes} nháy`}
-                className="absolute left-1/2 top-full h-10 w-10 -translate-x-1/2 cursor-pointer rounded-full"
+              {/* Vùng chạm rộng (56x56px) phủ trọn bông hoa 3D ngay phía trên cuống — bấm trực tiếp vào hoa để mở thư/ghi chú */}
+              <button
+                type="button"
+                onClick={handlePrimaryTap}
+                aria-label={
+                  canOpenThisScroll
+                    ? `Mở lời nhắn của ${fullName}`
+                    : `${fullName} đã làm ${waterTimes} nháy`
+                }
+                title={
+                  canOpenThisScroll
+                    ? `Bấm để đọc thư của ${fullName}`
+                    : `${fullName} đã làm ${waterTimes} nháy`
+                }
+                className="absolute bottom-full left-1/2 -mb-1 h-14 w-14 -translate-x-1/2 cursor-pointer rounded-full focus:outline-none"
               />
             </div>
           );

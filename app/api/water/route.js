@@ -6,6 +6,7 @@ import {
   getLegacyVisitorHash,
   generateRandomLawnPos,
   ensureFlowerPosition,
+  applyDailyStreak,
 } from "@/lib/serverUtils";
 
 export const dynamic = "force-dynamic";
@@ -193,6 +194,8 @@ export async function POST(request) {
       { $inc: { guestWaterCount: 1 } },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
+    applyDailyStreak(treeState, todayVN);
+    await treeState.save();
 
     const allBranches = await Branch.find({}).sort({ createdAt: 1 }).lean();
     const newTodayCount = Math.min(10, currentTodayCount + 1);
@@ -269,6 +272,7 @@ export async function POST(request) {
       }
 
       fallback.treeState.guestWaterCount += 1;
+      applyDailyStreak(fallback.treeState, todayVN);
 
       const sortedBranches = [...fallback.branches].sort(
         (a, b) => new Date(a.createdAt) - new Date(b.createdAt)

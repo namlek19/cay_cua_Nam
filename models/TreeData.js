@@ -23,6 +23,10 @@ const TreeStateSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    lastWaterDate: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,

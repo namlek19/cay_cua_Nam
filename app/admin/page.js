@@ -209,7 +209,7 @@ export default function AdminPage() {
       }, 1700);
 
       showToast(
-        `Nam đã tưới cây! 🔥 Streak của Nam: ${data.treeState.streak} ngày.`,
+        `Nam đã tưới cây! 🔥 Streak: ${data.treeState.streak} ngày.`,
         "success"
       );
     } catch {

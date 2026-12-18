@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB, DatabaseConfigError, getMemoryFallback } from "@/lib/mongodb";
 import { TreeState, Branch } from "@/models/TreeData";
 import {
-  getDaysDifference,
+  syncStreakIfMissed,
   getVisitorHash,
   getLegacyVisitorHash,
   ensureFlowerPosition,
@@ -185,12 +185,8 @@ export async function GET(request) {
       });
     }
 
-    if (treeState.lastOwnerWaterDate) {
-      const diffDays = getDaysDifference(todayVN, treeState.lastOwnerWaterDate);
-      if (diffDays !== null && diffDays > 1 && treeState.streak !== 0) {
-        treeState.streak = 0;
-        await treeState.save();
-      }
+    if (syncStreakIfMissed(treeState, todayVN)) {
+      await treeState.save();
     }
 
     await consolidateDuplicateBranchesInDB(visitorHash, legacyHash, todayVN);
@@ -235,12 +231,7 @@ export async function GET(request) {
       const fallback = getMemoryFallback();
       const memState = fallback.treeState;
 
-      if (memState.lastOwnerWaterDate) {
-        const diffDays = getDaysDifference(todayVN, memState.lastOwnerWaterDate);
-        if (diffDays !== null && diffDays > 1) {
-          memState.streak = 0;
-        }
-      }
+      syncStreakIfMissed(memState, todayVN);
 
       const sortedBranches = [...fallback.branches].sort(
         (a, b) => new Date(a.createdAt) - new Date(b.createdAt)
