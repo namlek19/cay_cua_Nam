@@ -1091,29 +1091,30 @@ function addCurvedSurface(mb, cols, rows, swayW, evalFn) {
   }
 }
 
-// Deeper, richer Peach Blossom colors (Đào Bích + Đào Hồng + Đào Phai)
-function addPeachBlossom(mb, pos, dir, clusterCenter, scale, shadeSeed, swayW) {
+// Painterly 5-petal Peach Blossom with Zelda/Ghibli canopy normal transfer & height gradient
+function addPeachBlossom(mb, pos, dir, clusterCenter, scale, shadeSeed, swayW, heightMix = 0.55) {
   mb.ensureCapacity(24);
   const { up, right, fwd } = makeBasis(dir);
-  const diff = v3.sub(pos, clusterCenter);
-  const clusterNorm = v3.len(diff) > 1e-4 ? v3.norm(diff) : up;
+  const padDir = v3.norm(v3.add(v3.sub(pos, clusterCenter), [0, 0.35, 0]));
+  const blendNorm = (geoN) => v3.norm(v3.lerp(geoN, padDir, 0.72));
 
-  const isDeep = shadeSeed > 0.60;
-  const isPale = shadeSeed < 0.22;
+  // Color gradient by canopy height: deeper plum-rose underneath -> luminous pastel peach-cream on top
+  const throatCol = [
+    lerp(0.84, 0.94, heightMix),
+    lerp(0.32, 0.44, heightMix),
+    lerp(0.48, 0.58, heightMix),
+  ];
+  const midCol = [
+    lerp(0.92, 1.0, heightMix) * lerp(0.95, 1.02, shadeSeed),
+    lerp(0.56, 0.76, heightMix) * lerp(0.94, 1.03, shadeSeed),
+    lerp(0.68, 0.84, heightMix) * lerp(0.96, 1.02, shadeSeed),
+  ];
+  const tipCol = [
+    lerp(0.98, 1.0, heightMix),
+    lerp(0.76, 0.92, heightMix),
+    lerp(0.84, 0.95, heightMix),
+  ];
 
-  const throatCol = isDeep ? [0.64, 0.14, 0.32] : [0.74, 0.20, 0.39];
-  const midCol = isDeep
-    ? [0.88, 0.30, 0.50]
-    : isPale
-      ? [0.97, 0.64, 0.76]
-      : [0.93, 0.44, 0.62];
-  const tipCol = isDeep
-    ? [0.97, 0.58, 0.73]
-    : isPale
-      ? [1.0, 0.82, 0.89]
-      : [0.99, 0.70, 0.81];
-
-  const blendNorm = (geoN) => v3.norm(v3.lerp(geoN, clusterNorm, 0.6));
   const rotOffset = shadeSeed * Math.PI * 2;
 
   for (let p = 0; p < 5; p++) {
@@ -1132,28 +1133,28 @@ function addPeachBlossom(mb, pos, dir, clusterCenter, scale, shadeSeed, swayW) {
       -right[2] * sa + fwd[2] * ca,
     ];
 
-    const geoN = v3.norm(v3.lerp(up, rad, 0.35));
+    const geoN = v3.norm(v3.lerp(up, rad, 0.32));
     const n0 = blendNorm(up);
     const nOuter = blendNorm(geoN);
 
-    const pBase = v3.add(pos, v3.scale(rad, 0.14 * scale));
+    const pBase = v3.add(pos, v3.scale(rad, 0.12 * scale));
     const pLeft = v3.add(
       pos,
       v3.add(
         v3.scale(rad, 0.62 * scale),
-        v3.add(v3.scale(side, -0.42 * scale), v3.scale(up, 0.24 * scale))
+        v3.add(v3.scale(side, -0.44 * scale), v3.scale(up, 0.22 * scale))
       )
     );
     const pRight = v3.add(
       pos,
       v3.add(
         v3.scale(rad, 0.62 * scale),
-        v3.add(v3.scale(side, 0.42 * scale), v3.scale(up, 0.24 * scale))
+        v3.add(v3.scale(side, 0.44 * scale), v3.scale(up, 0.22 * scale))
       )
     );
     const pTip = v3.add(
       pos,
-      v3.add(v3.scale(rad, 1.0 * scale), v3.scale(up, 0.36 * scale))
+      v3.add(v3.scale(rad, 1.02 * scale), v3.scale(up, 0.34 * scale))
     );
 
     const vBase = mb.addVertex(
@@ -1179,48 +1180,65 @@ function addPeachBlossom(mb, pos, dir, clusterCenter, scale, shadeSeed, swayW) {
 
   const nC = blendNorm(up);
   const sTop = v3.add(pos, v3.scale(up, 0.22 * scale));
-  const s0 = v3.add(pos, v3.add(v3.scale(right, 0.14 * scale), v3.scale(up, 0.08 * scale)));
-  const s1 = v3.add(pos, v3.add(v3.scale(fwd, 0.14 * scale), v3.scale(up, 0.08 * scale)));
-  const s2 = v3.add(pos, v3.add(v3.scale(right, -0.14 * scale), v3.scale(up, 0.08 * scale)));
+  const s0 = v3.add(pos, v3.add(v3.scale(right, 0.13 * scale), v3.scale(up, 0.08 * scale)));
+  const s1 = v3.add(pos, v3.add(v3.scale(fwd, 0.13 * scale), v3.scale(up, 0.08 * scale)));
+  const s2 = v3.add(pos, v3.add(v3.scale(right, -0.13 * scale), v3.scale(up, 0.08 * scale)));
 
-  const iTop = mb.addVertex(sTop[0], sTop[1], sTop[2], nC[0], nC[1], nC[2], 0.99, 0.80, 0.24, swayW);
-  const i0 = mb.addVertex(s0[0], s0[1], s0[2], nC[0], nC[1], nC[2], 0.94, 0.56, 0.12, swayW);
-  const i1 = mb.addVertex(s1[0], s1[1], s1[2], nC[0], nC[1], nC[2], 0.94, 0.56, 0.12, swayW);
-  const i2 = mb.addVertex(s2[0], s2[1], s2[2], nC[0], nC[1], nC[2], 0.94, 0.56, 0.12, swayW);
+  const iTop = mb.addVertex(sTop[0], sTop[1], sTop[2], nC[0], nC[1], nC[2], 0.99, 0.82, 0.28, swayW);
+  const i0 = mb.addVertex(s0[0], s0[1], s0[2], nC[0], nC[1], nC[2], 0.95, 0.58, 0.16, swayW);
+  const i1 = mb.addVertex(s1[0], s1[1], s1[2], nC[0], nC[1], nC[2], 0.95, 0.58, 0.16, swayW);
+  const i2 = mb.addVertex(s2[0], s2[1], s2[2], nC[0], nC[1], nC[2], 0.95, 0.58, 0.16, swayW);
   mb.addTri(i0, i1, iTop);
   mb.addTri(i1, i2, iTop);
   mb.addTri(i2, i0, iTop);
 }
 
-// Deeper Emerald-Jade Leaves
+// Graceful Arched Spring-Jade Peach Leaf with soft upward-blended normal
 function addPeachLeaf(mb, pos, dir, length, width, shadeSeed, swayW) {
   mb.ensureCapacity(6);
   const { up, right, fwd } = makeBasis(dir);
-  const tilt = v3.norm(v3.lerp(up, right, 0.55));
-  const side = v3.norm(fwd);
 
-  const nMid = v3.norm(v3.cross(side, tilt));
-  const p0 = pos;
-  const pMid = v3.add(pos, v3.add(v3.scale(tilt, length * 0.45), v3.scale(up, length * 0.12)));
-  const pL = v3.add(pMid, v3.scale(side, -width * 0.5));
-  const pR = v3.add(pMid, v3.scale(side, width * 0.5));
-  const pTip = v3.add(pos, v3.add(v3.scale(tilt, length), v3.scale(up, -length * 0.08)));
+  const pMid = v3.add(pos, v3.add(v3.scale(up, length * 0.48), v3.scale(fwd, length * 0.08)));
+  const pL = v3.add(pMid, v3.scale(right, -width * 0.55));
+  const pR = v3.add(pMid, v3.scale(right, width * 0.55));
+  const pTip = v3.add(pos, v3.add(v3.scale(up, length), v3.scale(fwd, -length * 0.08)));
 
-  const fresh = shadeSeed > 0.45;
-  const baseC = fresh ? [0.07, 0.27, 0.10] : [0.05, 0.21, 0.08];
-  const midC = fresh ? [0.12, 0.39, 0.15] : [0.09, 0.31, 0.12];
-  const tipC = fresh ? [0.20, 0.50, 0.20] : [0.15, 0.41, 0.16];
+  const nSoft = v3.norm(v3.lerp(fwd, [0, 1, 0], 0.68));
+  const baseC = [lerp(0.22, 0.28, shadeSeed), lerp(0.46, 0.54, shadeSeed), lerp(0.20, 0.24, shadeSeed)];
+  const midC = [lerp(0.32, 0.42, shadeSeed), lerp(0.62, 0.72, shadeSeed), lerp(0.26, 0.32, shadeSeed)];
+  const tipC = [lerp(0.46, 0.58, shadeSeed), lerp(0.74, 0.84, shadeSeed), lerp(0.32, 0.38, shadeSeed)];
 
-  const v0 = mb.addVertex(p0[0], p0[1], p0[2], nMid[0], nMid[1], nMid[2], baseC[0], baseC[1], baseC[2], swayW);
-  const vM = mb.addVertex(pMid[0], pMid[1], pMid[2], nMid[0], nMid[1], nMid[2], midC[0], midC[1], midC[2], swayW);
-  const vL = mb.addVertex(pL[0], pL[1], pL[2], nMid[0], nMid[1], nMid[2], midC[0], midC[1], midC[2], swayW);
-  const vR = mb.addVertex(pR[0], pR[1], pR[2], nMid[0], nMid[1], nMid[2], midC[0], midC[1], midC[2], swayW);
-  const vT = mb.addVertex(pTip[0], pTip[1], pTip[2], nMid[0], nMid[1], nMid[2], tipC[0], tipC[1], tipC[2], swayW);
+  const v0 = mb.addVertex(pos[0], pos[1], pos[2], nSoft[0], nSoft[1], nSoft[2], baseC[0], baseC[1], baseC[2], swayW);
+  const vL = mb.addVertex(pL[0], pL[1], pL[2], nSoft[0], nSoft[1], nSoft[2], midC[0], midC[1], midC[2], swayW);
+  const vR = mb.addVertex(pR[0], pR[1], pR[2], nSoft[0], nSoft[1], nSoft[2], midC[0], midC[1], midC[2], swayW);
+  const vT = mb.addVertex(pTip[0], pTip[1], pTip[2], nSoft[0], nSoft[1], nSoft[2], tipC[0], tipC[1], tipC[2], swayW);
 
-  mb.addTri(v0, vL, vM);
-  mb.addTri(v0, vM, vR);
-  mb.addTri(vL, vT, vM);
-  mb.addTri(vM, vT, vR);
+  mb.addTri(v0, vL, vR);
+  mb.addTri(vL, vT, vR);
+}
+
+// Rosette of 2-4 leaves sprouting directly from a branch node (natural & zero floating)
+function addLeafRosette(mb, nodePos, branchTan, count, scale, rand, swayW) {
+  const { right, fwd } = makeBasis(branchTan);
+  const baseAng = rand() * Math.PI * 2;
+  for (let i = 0; i < count; i++) {
+    const a = baseAng + (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.45;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const out = [
+      right[0] * ca + fwd[0] * sa,
+      right[1] * ca + fwd[1] * sa,
+      right[2] * ca + fwd[2] * sa,
+    ];
+    const lDir = v3.norm([
+      branchTan[0] * 0.42 + out[0] * 0.82,
+      branchTan[1] * 0.32 + out[1] * 0.35 + 0.28 + rand() * 0.25,
+      branchTan[2] * 0.42 + out[2] * 0.82,
+    ]);
+    const lLen = (0.14 + rand() * 0.07) * scale;
+    const lWid = (0.052 + rand() * 0.022) * scale;
+    addPeachLeaf(mb, nodePos, lDir, lLen, lWid, rand(), swayW);
+  }
 }
 
 function addPeachBud(mb, pos, dir, size, swayW) {
@@ -1451,29 +1469,34 @@ function buildVisitorFlowersMesh(gl, currentFlowers, isLowPower) {
 }
 
 // =========================================================================
-// 6. 10-STAGE PEACH TREE GENERATOR
+// 6. 10-STAGE PEACH TREE GENERATOR (Bonsai Sakura Architecture v2)
 // =========================================================================
 function buildStageGeometry(gl, stageNum, isLowPower) {
   const barkMB = new ChunkedMeshBuilder();
   const foliageMB = new ChunkedMeshBuilder();
-  const rand = mulberry32(20260 + stageNum * 97);
+  const rand = mulberry32(88420 + stageNum * 131);
 
   const sNorm = (stageNum - 1) / 9;
-  const baseY = islandSurfaceY(0, 0) - 0.02;
+  const baseY = islandSurfaceY(0, 0) - 0.01;
 
+  // Stage 1: Tender curved spring sprout with cotyledons + young leaf rosette + tiny pink bud
   if (stageNum === 1) {
-    const p0 = [0, baseY, 0];
+    const p0 = [0, baseY - 0.08, 0];
     const p1 = [0.05, baseY + 0.22, 0.02];
-    const p2 = [-0.04, baseY + 0.46, -0.02];
-    const p3 = [0.02, baseY + 0.66, 0.01];
-    addSplineTube(barkMB, p0, p1, p2, p3, 0.032, 0.014, 10, 7, {
+    const p2 = [-0.04, baseY + 0.48, -0.02];
+    const p3 = [0.02, baseY + 0.72, 0.01];
+    addSplineTube(barkMB, p0, p1, p2, p3, 0.032, 0.013, 10, 7, {
       swayBase: 0.0,
-      swayTip: 0.28,
+      swayTip: 0.26,
+      colStart: [0.34, 0.28, 0.18],
+      colEnd: [0.32, 0.44, 0.20],
     });
-    addPeachLeaf(foliageMB, [0.01, baseY + 0.56, 0.0], [0.9, 0.55, 0.25], 0.34, 0.14, 0.7, 0.32);
-    addPeachLeaf(foliageMB, [0.01, baseY + 0.56, 0.0], [-0.9, 0.55, -0.2], 0.34, 0.14, 0.65, 0.32);
-    addPeachLeaf(foliageMB, p3, [0.25, 0.9, 0.35], 0.20, 0.08, 0.85, 0.35);
-    addPeachBud(foliageMB, p3, [0.1, 1.0, 0.05], 0.055, 0.35);
+    const midNode = bezierPoint(p0, p1, p2, p3, 0.78);
+    addPeachLeaf(foliageMB, midNode, [0.88, 0.52, 0.22], 0.30, 0.12, 0.72, 0.24);
+    addPeachLeaf(foliageMB, midNode, [-0.88, 0.48, -0.18], 0.28, 0.11, 0.64, 0.24);
+    addPeachLeaf(foliageMB, p3, [0.22, 0.85, 0.38], 0.20, 0.08, 0.88, 0.28);
+    addPeachLeaf(foliageMB, p3, [-0.30, 0.78, -0.32], 0.18, 0.07, 0.80, 0.28);
+    addPeachBud(foliageMB, p3, [0.08, 1.0, 0.04], 0.055, 0.28);
 
     return {
       barkChunks: barkMB.upload(gl),
@@ -1482,223 +1505,277 @@ function buildStageGeometry(gl, stageNum, isLowPower) {
   }
 
   const trunkSegs = isLowPower ? 14 : 18;
-  const trunkRadSegs = isLowPower ? 10 : 14;
-  const boughRadSegs = isLowPower ? 6 : 8;
-  const secRadSegs = isLowPower ? 5 : 6;
+  const trunkRadSegs = isLowPower ? 9 : 12;
+  const boughRadSegs = isLowPower ? 5 : 7;
+  const secRadSegs = isLowPower ? 4 : 5;
   const blossomScaleMul = isLowPower ? 1.12 : 1.0;
   const densityMul = isLowPower ? 0.68 : 1.0;
 
-  const trunkHeight = 1.05 + Math.pow(sNorm, 0.86) * 2.55;
-  const baseRadius = 0.038 + Math.pow(sNorm, 1.25) * 0.24;
-  const topRadius = Math.max(0.014, baseRadius * 0.34);
+  // 1. TRUNK: Graceful Moyogi (Informal Upright Bonsai S-curve) with strong grounded nebari
+  const trunkHeight = 1.18 + Math.pow(sNorm, 0.82) * 2.38;
+  const baseRadius = 0.045 + Math.pow(sNorm, 1.18) * 0.245;
+  const topRadius = Math.max(0.015, baseRadius * 0.30);
 
-  const leanX = 0.26 + sNorm * 0.38;
-  const leanZ = 0.10 + sNorm * 0.16;
-
-  const tP0 = [0, baseY - 0.03, 0];
-  const tP1 = [leanX * 0.9, baseY + trunkHeight * 0.32, leanZ * 0.8];
-  const tP2 = [-leanX * 0.65, baseY + trunkHeight * 0.68, -leanZ * 0.55];
-  const tP3 = [leanX * 0.32, baseY + trunkHeight, leanZ * 0.25];
+  const curveAmp = 0.18 + sNorm * 0.46;
+  const tP0 = [0, baseY - 0.16, 0];
+  const tP1 = [curveAmp * 0.22, baseY + trunkHeight * 0.30, curveAmp * 0.12];
+  const tP2 = [curveAmp * 0.88, baseY + trunkHeight * 0.62, -curveAmp * 0.28];
+  const tP3 = [curveAmp * 0.34, baseY + trunkHeight, curveAmp * 0.10];
 
   addSplineTube(barkMB, tP0, tP1, tP2, tP3, baseRadius, topRadius, trunkSegs, trunkRadSegs, {
-    flare: stageNum >= 3 ? baseRadius * 0.55 : 0,
-    barkRidge: stageNum >= 5 ? 0.055 * smoothstep(4, 10, stageNum) : 0,
+    flare: stageNum >= 3 ? baseRadius * 0.52 : baseRadius * 0.18,
+    barkRidge: stageNum >= 5 ? 0.05 * smoothstep(4, 10, stageNum) : 0,
     swayBase: 0.0,
-    swayTip: 0.14,
+    swayTip: 0.10,
+    colStart: [0.25, 0.17, 0.14],
+    colEnd: [0.33, 0.23, 0.19],
   });
 
+  // 2. NEBARI (Surface Roots): Anchored inside trunk core, hugging island contour smoothly
   if (stageNum >= 3) {
-    const rootCount = Math.min(6, 2 + Math.floor(stageNum / 2));
+    const rootCount = Math.min(7, 3 + Math.floor((stageNum - 2) * 0.55));
     for (let rIdx = 0; rIdx < rootCount; rIdx++) {
-      const rAng = (rIdx / rootCount) * Math.PI * 2 + 0.35 + (rand() - 0.5) * 0.35;
-      const rLen = baseRadius * (2.6 + sNorm * 2.2) + 0.12;
+      const rAng = (rIdx / rootCount) * Math.PI * 2 + 0.42 + (rand() - 0.5) * 0.36;
+      const rLen = baseRadius * (2.5 + sNorm * 1.9) + 0.14;
       const dirX = Math.cos(rAng);
       const dirZ = Math.sin(rAng);
 
-      const rp0 = [dirX * baseRadius * 0.45, baseY + 0.05 + sNorm * 0.06, dirZ * baseRadius * 0.45];
-      const rp1 = [dirX * rLen * 0.45, islandSurfaceY(rLen * 0.45, rAng) + 0.05, dirZ * rLen * 0.45];
-      const rp2 = [dirX * rLen * 0.8, islandSurfaceY(rLen * 0.8, rAng) + 0.015, dirZ * rLen * 0.8];
-      const rp3 = [dirX * rLen, islandSurfaceY(rLen, rAng) - 0.02, dirZ * rLen];
+      const rp0 = [0, baseY + 0.02 + sNorm * 0.06, 0];
+      const rp1 = [dirX * rLen * 0.38, islandSurfaceY(rLen * 0.38, rAng) + 0.016 + sNorm * 0.032, dirZ * rLen * 0.38];
+      const rp2 = [dirX * rLen * 0.74, islandSurfaceY(rLen * 0.74, rAng) - 0.008, dirZ * rLen * 0.74];
+      const rp3 = [dirX * rLen, islandSurfaceY(rLen, rAng) - 0.085, dirZ * rLen];
 
-      addSplineTube(barkMB, rp0, rp1, rp2, rp3, baseRadius * 0.44, 0.012, 7, 6, {
-        barkRidge: 0.04,
+      addSplineTube(barkMB, rp0, rp1, rp2, rp3, baseRadius * (0.46 + sNorm * 0.12), 0.013, 7, 6, {
+        barkRidge: 0.035,
         swayBase: 0,
         swayTip: 0,
+        colStart: [0.23, 0.15, 0.13],
+        colEnd: [0.28, 0.19, 0.16],
       });
     }
   }
 
-  const clusterCenters = [];
-  const boughCount =
-    stageNum === 2
-      ? 3
-      : stageNum === 3
-        ? 4
-        : Math.min(8, 3 + Math.floor((stageNum - 1) * 0.65));
+  // 3. RECURSIVE BONSAI-SAKURA BRANCHING ARCHITECTURE
+  // Golden-angle alternation (137.5 deg) + scalene silhouette + gravity arch + negative space (Ma)
+  const primaryCount = [0, 3, 5, 6, 6, 7, 7, 8, 8, 9][stageNum - 1];
+  const padNodes = [];
+  const leafNodes = [];
+  const GOLDEN_ANGLE = 2.3999632;
+  const startAzim = 0.55;
 
-  for (let bi = 0; bi < boughCount; bi++) {
-    const isTopCrown = bi === boughCount - 1;
-    const trunkT = isTopCrown
-      ? 0.96
-      : lerp(0.44, 0.90, bi / Math.max(1, boughCount - 1.5));
-    const attachPos = bezierPoint(tP0, tP1, tP2, tP3, trunkT);
-    const attachRad = lerp(baseRadius, topRadius, Math.pow(trunkT, 0.85));
+  for (let bi = 0; bi < primaryCount; bi++) {
+    const isApex = bi === primaryCount - 1;
+    const tierFrac = isApex ? 1.0 : bi / Math.max(1, primaryCount - 1.35);
+    const trunkT = isApex ? 0.97 : lerp(0.40, 0.91, tierFrac);
+    const bStart = bezierPoint(tP0, tP1, tP2, tP3, trunkT);
+    const parentR = lerp(baseRadius, topRadius, Math.pow(trunkT, 0.82));
 
-    const azim = isTopCrown ? 0.6 : bi * 2.39996 + (rand() - 0.5) * 0.35;
-    const reach =
-      (0.48 + sNorm * 1.45) * (isTopCrown ? 0.68 : lerp(1.12, 0.78, trunkT));
-    const rise = reach * (isTopCrown ? 0.85 : lerp(0.40, 0.60, trunkT));
-
+    const azim = isApex ? 0.85 : startAzim + bi * GOLDEN_ANGLE + (rand() - 0.5) * 0.28;
     const dx = Math.cos(azim);
     const dz = Math.sin(azim);
 
-    const bP0 = attachPos;
-    const bP1 = [attachPos[0] + dx * reach * 0.36, attachPos[1] + rise * 0.48, attachPos[2] + dz * reach * 0.36];
-    const bP2 = [
-      attachPos[0] + dx * reach * 0.74 - dz * 0.12 * reach,
-      attachPos[1] + rise * 0.82 + 0.06,
-      attachPos[2] + dz * reach * 0.74 + dx * 0.12 * reach,
-    ];
-    const bP3 = [attachPos[0] + dx * reach, attachPos[1] + rise, attachPos[2] + dz * reach];
+    const baseReach = 0.58 + Math.pow(sNorm, 0.85) * 1.65;
+    const reach = baseReach * (isApex ? 0.56 : lerp(1.18, 0.64, tierFrac)) * (0.90 + rand() * 0.20);
+    const rise = reach * (isApex ? 0.88 : lerp(0.26, 0.58, tierFrac));
+    const sideSign = bi % 2 === 0 ? 1 : -1;
 
-    const bR0 = attachRad * 0.58;
-    const bR1 = Math.max(0.011, bR0 * 0.28);
+    const bP0 = bStart;
+    const bP1 = [
+      bStart[0] + dx * reach * 0.35 - dz * sideSign * reach * 0.08,
+      bStart[1] + rise * 0.56 + 0.04,
+      bStart[2] + dz * reach * 0.35 + dx * sideSign * reach * 0.08,
+    ];
+    const bP2 = [
+      bStart[0] + dx * reach * 0.72 + dz * sideSign * reach * 0.10,
+      bStart[1] + rise * 0.88 + 0.05,
+      bStart[2] + dz * reach * 0.72 - dx * sideSign * reach * 0.10,
+    ];
+    const bP3 = [
+      bStart[0] + dx * reach,
+      bStart[1] + rise,
+      bStart[2] + dz * reach,
+    ];
+
+    const bR0 = parentR * (isApex ? 0.64 : lerp(0.60, 0.50, tierFrac));
+    const bR1 = Math.max(0.009, bR0 * 0.28);
 
     addSplineTube(barkMB, bP0, bP1, bP2, bP3, bR0, bR1, 9, boughRadSegs, {
-      barkRidge: stageNum >= 6 ? 0.03 : 0,
-      swayBase: 0.12,
-      swayTip: 0.38,
+      barkRidge: stageNum >= 6 ? 0.025 : 0,
+      swayBase: 0.08,
+      swayTip: 0.30,
+      colStart: [0.28, 0.19, 0.16],
+      colEnd: [0.36, 0.25, 0.21],
     });
 
-    const secCount = stageNum <= 2 ? 1 : stageNum <= 4 ? 2 : stageNum <= 7 ? 3 : 4;
+    const secCount = stageNum <= 2 ? 2 : stageNum <= 4 ? 3 : stageNum <= 7 ? 3 : 4;
     for (let si = 0; si < secCount; si++) {
-      const st = lerp(0.42, 0.94, si / Math.max(1, secCount - 1));
-      const sOrigin = bezierPoint(bP0, bP1, bP2, bP3, st);
-      const sRad = lerp(bR0, bR1, st) * 0.64;
+      const st = lerp(0.38, 0.90, si / Math.max(1, secCount - 1));
+      const sStart = bezierPoint(bP0, bP1, bP2, bP3, st);
+      const sR0 = lerp(bR0, bR1, st) * 0.66;
+      const sR1 = Math.max(0.006, sR0 * 0.28);
 
-      const sAzim = azim + (si % 2 === 0 ? 1 : -1) * (0.55 + rand() * 0.45);
-      const sReach = reach * lerp(0.62, 0.44, st);
-      const sRise = sReach * (0.28 + rand() * 0.32);
+      const sSide = (si + bi) % 2 === 0 ? 1 : -1;
+      const sAz = azim + sSide * (0.48 + rand() * 0.34);
+      const sdx = Math.cos(sAz);
+      const sdz = Math.sin(sAz);
+      const sReach = reach * lerp(0.58, 0.38, st) * (0.88 + rand() * 0.24);
+      const sRise = sReach * (0.18 + rand() * 0.28);
 
-      const sdx = Math.cos(sAzim);
-      const sdz = Math.sin(sAzim);
+      const sP0 = sStart;
+      const sP1 = [sStart[0] + sdx * sReach * 0.38, sStart[1] + sRise * 0.78 + 0.03, sStart[2] + sdz * sReach * 0.38];
+      const sP2 = [sStart[0] + sdx * sReach * 0.74, sStart[1] + sRise * 1.05, sStart[2] + sdz * sReach * 0.74];
+      const sP3 = [sStart[0] + sdx * sReach, sStart[1] + sRise * 0.92, sStart[2] + sdz * sReach];
 
-      const sP0 = sOrigin;
-      const sP1 = [sOrigin[0] + sdx * sReach * 0.4, sOrigin[1] + sRise * 0.65, sOrigin[2] + sdz * sReach * 0.4];
-      const sP2 = [sOrigin[0] + sdx * sReach * 0.75, sOrigin[1] + sRise * 0.9, sOrigin[2] + sdz * sReach * 0.75];
-      const sP3 = [sOrigin[0] + sdx * sReach, sOrigin[1] + sRise, sOrigin[2] + sdz * sReach];
-
-      addSplineTube(barkMB, sP0, sP1, sP2, sP3, sRad, 0.008, 6, secRadSegs, {
-        swayBase: 0.28,
-        swayTip: 0.56,
+      addSplineTube(barkMB, sP0, sP1, sP2, sP3, sR0, sR1, 6, secRadSegs, {
+        swayBase: 0.22,
+        swayTip: 0.48,
+        colStart: [0.31, 0.21, 0.17],
+        colEnd: [0.39, 0.27, 0.22],
       });
 
-      if (stageNum >= 5) {
-        const twigCount = stageNum >= 8 ? 3 : 2;
+      for (let ln = 0; ln < 2; ln++) {
+        const lt = 0.56 + ln * 0.36;
+        leafNodes.push({
+          pos: bezierPoint(sP0, sP1, sP2, sP3, lt),
+          tan: bezierTangent(sP0, sP1, sP2, sP3, lt),
+          sway: 0.44,
+        });
+      }
+
+      if (stageNum >= 3) {
+        const twigCount = stageNum <= 4 ? 2 : stageNum <= 7 ? 2 : 3;
         for (let ti = 0; ti < twigCount; ti++) {
-          const tt = lerp(0.5, 0.96, ti / Math.max(1, twigCount - 1));
-          const tOrig = bezierPoint(sP0, sP1, sP2, sP3, tt);
-          const tAz = sAzim + (ti % 2 === 0 ? -0.65 : 0.65) + (rand() - 0.5) * 0.3;
-          const tReach = sReach * (0.42 + rand() * 0.2);
-          const tRise = tReach * (0.25 + rand() * 0.35);
+          const tt = lerp(0.46, 0.94, ti / Math.max(1, twigCount - 1));
+          const tStart = bezierPoint(sP0, sP1, sP2, sP3, tt);
+          const tSide = (ti + si) % 2 === 0 ? -1 : 1;
+          const tAz = sAz + tSide * (0.45 + rand() * 0.40);
+          const tReach = sReach * (0.42 + rand() * 0.22);
+          const tRise = tReach * (0.14 + rand() * 0.26);
 
           const tp1 = [
-            tOrig[0] + Math.cos(tAz) * tReach * 0.5,
-            tOrig[1] + tRise * 0.6,
-            tOrig[2] + Math.sin(tAz) * tReach * 0.5,
+            tStart[0] + Math.cos(tAz) * tReach * 0.5,
+            tStart[1] + tRise * 0.85,
+            tStart[2] + Math.sin(tAz) * tReach * 0.5,
           ];
           const tp3 = [
-            tOrig[0] + Math.cos(tAz) * tReach,
-            tOrig[1] + tRise,
-            tOrig[2] + Math.sin(tAz) * tReach,
+            tStart[0] + Math.cos(tAz) * tReach,
+            tStart[1] + tRise * 0.78,
+            tStart[2] + Math.sin(tAz) * tReach,
           ];
-          addSplineTube(barkMB, tOrig, tp1, tp1, tp3, sRad * 0.45, 0.005, 4, 4, {
-            swayBase: 0.48,
-            swayTip: 0.72,
+          addSplineTube(barkMB, tStart, tp1, tp1, tp3, Math.max(0.006, sR0 * 0.42), 0.004, 4, 4, {
+            swayBase: 0.42,
+            swayTip: 0.64,
+            colStart: [0.35, 0.24, 0.19],
+            colEnd: [0.42, 0.30, 0.24],
           });
-          clusterCenters.push({ pos: tp3, radius: 0.24 + sNorm * 0.22, sway: 0.72 });
+
+          leafNodes.push({ pos: tp3, tan: v3.norm(v3.sub(tp3, tStart)), sway: 0.62 });
+          if (stageNum >= 5) {
+            padNodes.push({
+              pos: tp3,
+              rx: 0.22 + sNorm * 0.22,
+              ry: 0.12 + sNorm * 0.12,
+              sway: 0.64,
+            });
+          }
         }
       }
 
-      clusterCenters.push({ pos: sP3, radius: 0.22 + sNorm * 0.25, sway: 0.62 });
+      padNodes.push({
+        pos: sP3,
+        rx: 0.24 + sNorm * 0.25,
+        ry: 0.13 + sNorm * 0.13,
+        sway: 0.54,
+      });
     }
 
-    clusterCenters.push({ pos: bP3, radius: 0.26 + sNorm * 0.28, sway: 0.52 });
+    leafNodes.push({ pos: bP3, tan: bezierTangent(bP0, bP1, bP2, bP3, 1.0), sway: 0.42 });
+    padNodes.push({
+      pos: bP3,
+      rx: 0.28 + sNorm * 0.28,
+      ry: 0.15 + sNorm * 0.14,
+      sway: 0.46,
+    });
   }
 
-  const blossomsPerCluster = Math.round(
-    [0, 0, 0, 0, 2, 11, 18, 24, 30, 38][stageNum - 1] * densityMul
+  // 4. FOLIAGE: Rosette leaves anchored directly on branch nodes (zero floating)
+  const rosetteLeaves = [0, 3, 4, 4, 3, 2, 2, 2, 2, 2][stageNum - 1];
+  const leafScale = stageNum <= 4 ? 1.10 : 0.92;
+  for (let i = 0; i < leafNodes.length; i++) {
+    const ln = leafNodes[i];
+    if (stageNum >= 7 && i % 2 === 1) continue;
+    addLeafRosette(foliageMB, ln.pos, ln.tan, rosetteLeaves, leafScale, rand, ln.sway);
+    if (stageNum === 4 || stageNum === 5) {
+      const budCnt = stageNum === 4 ? 2 : 3;
+      for (let b = 0; b < budCnt; b++) {
+        const ba = rand() * Math.PI * 2;
+        const bPos = [ln.pos[0] + Math.cos(ba) * 0.018, ln.pos[1] + 0.01, ln.pos[2] + Math.sin(ba) * 0.018];
+        addPeachBud(foliageMB, bPos, v3.norm([Math.cos(ba), 0.7 + rand() * 0.4, Math.sin(ba)]), 0.044 + rand() * 0.02, ln.sway);
+      }
+    }
+  }
+
+  // 5. BLOSSOM CLOUD PADS (Stage 5-10): Flattened bonsai tiers with vertical color gradient
+  const blossomsPerPad = Math.round(
+    [0, 0, 0, 0, 4, 11, 16, 20, 24, 30][stageNum - 1] * densityMul
   );
-  const budsPerCluster = [0, 0, 0, 4, 5, 3, 2, 1, 1, 1][stageNum - 1];
-  const leavesPerCluster = [0, 5, 7, 7, 5, 3, 3, 3, 3, 4][stageNum - 1];
-
-  for (let ci = 0; ci < clusterCenters.length; ci++) {
-    const cl = clusterCenters[ci];
-    const center = cl.pos;
-    const clRad = cl.radius;
-
-    for (let f = 0; f < blossomsPerCluster; f++) {
-      const theta = rand() * Math.PI * 2;
-      const phi = Math.acos(2 * rand() - 1);
-      const dist = Math.pow(rand(), 0.45) * clRad;
-
-      const dir = [
-        Math.sin(phi) * Math.cos(theta),
-        Math.abs(Math.cos(phi)) * 0.78 + 0.15,
-        Math.sin(phi) * Math.sin(theta),
-      ];
-      const fPos = [
-        center[0] + Math.sin(phi) * Math.cos(theta) * dist,
-        center[1] + Math.cos(phi) * dist * 0.65,
-        center[2] + Math.sin(phi) * Math.sin(theta) * dist,
-      ];
-      const blossomSize = (0.088 + rand() * 0.055) * blossomScaleMul;
-      addPeachBlossom(foliageMB, fPos, v3.norm(dir), center, blossomSize, rand(), cl.sway);
+  if (blossomsPerPad > 0) {
+    let minY = 99;
+    let maxY = -99;
+    for (let i = 0; i < padNodes.length; i++) {
+      if (padNodes[i].pos[1] < minY) minY = padNodes[i].pos[1];
+      if (padNodes[i].pos[1] > maxY) maxY = padNodes[i].pos[1];
     }
+    const spanY = Math.max(0.5, maxY - minY);
 
-    for (let bd = 0; bd < budsPerCluster; bd++) {
-      const th = rand() * Math.PI * 2;
-      const dist = (0.3 + rand() * 0.7) * clRad * 0.85;
-      const bPos = [
-        center[0] + Math.cos(th) * dist,
-        center[1] + (rand() - 0.3) * clRad * 0.55,
-        center[2] + Math.sin(th) * dist,
-      ];
-      const bDir = v3.norm([Math.cos(th), 0.5 + rand() * 0.5, Math.sin(th)]);
-      addPeachBud(foliageMB, bPos, bDir, 0.045 + rand() * 0.025, cl.sway);
-    }
+    for (let pi = 0; pi < padNodes.length; pi++) {
+      const pad = padNodes[pi];
+      const c = pad.pos;
+      const padCenter = [c[0], c[1] - 0.12, c[2]];
 
-    for (let lf = 0; lf < leavesPerCluster; lf++) {
-      const th = rand() * Math.PI * 2;
-      const dist = (0.2 + rand() * 0.8) * clRad * 0.9;
-      const lPos = [
-        center[0] + Math.cos(th) * dist,
-        center[1] + (rand() - 0.3) * clRad * 0.55,
-        center[2] + Math.sin(th) * dist,
-      ];
-      const lDir = v3.norm([Math.cos(th), 0.35 + rand() * 0.5, Math.sin(th)]);
-      addPeachLeaf(foliageMB, lPos, lDir, 0.16 + rand() * 0.08, 0.058 + rand() * 0.025, rand(), cl.sway);
+      for (let f = 0; f < blossomsPerPad; f++) {
+        const th = rand() * Math.PI * 2;
+        const rRad = Math.pow(rand(), 0.55);
+        const domeY = (Math.cos(rRad * Math.PI * 0.5) * 0.85 + (rand() - 0.35) * 0.65) * pad.ry;
+        const fx = c[0] + Math.cos(th) * rRad * pad.rx;
+        const fy = c[1] + domeY;
+        const fz = c[2] + Math.sin(th) * rRad * pad.rx;
+
+        const heightMix = clamp((fy - minY) / spanY, 0, 1);
+        const fDir = v3.norm([Math.cos(th) * rRad * 0.75, 0.55 + rand() * 0.55, Math.sin(th) * rRad * 0.75]);
+        const blossomSize = (0.088 + rand() * 0.048) * lerp(0.92, 1.06, heightMix) * blossomScaleMul;
+        addPeachBlossom(foliageMB, [fx, fy, fz], fDir, padCenter, blossomSize, rand(), pad.sway, heightMix);
+      }
+
+      const padBuds = stageNum <= 6 ? 2 : 1;
+      for (let bd = 0; bd < padBuds; bd++) {
+        const th = rand() * Math.PI * 2;
+        const fx = c[0] + Math.cos(th) * pad.rx * (0.55 + rand() * 0.35);
+        const fy = c[1] + (rand() - 0.2) * pad.ry;
+        const fz = c[2] + Math.sin(th) * pad.rx * (0.55 + rand() * 0.35);
+        addPeachBud(foliageMB, [fx, fy, fz], v3.norm([Math.cos(th), 0.7, Math.sin(th)]), 0.045 + rand() * 0.02, pad.sway);
+      }
     }
   }
 
-  // Fallen pink petals resting on the grassy lawn at Stage >= 6
-  if (stageNum >= 6) {
-    const fallenCount = Math.floor((stageNum - 5) * 26);
+  // 6. FALLEN PINK PETALS resting on the grassy lawn at Stage >= 7
+  if (stageNum >= 7) {
+    const fallenCount = Math.floor((stageNum - 6) * 28);
     for (let fp = 0; fp < fallenCount; fp++) {
       const ang = rand() * Math.PI * 2;
-      const dist = 0.55 + Math.pow(rand(), 0.75) * 3.1;
+      const dist = 0.45 + Math.pow(rand(), 0.75) * 3.2;
       const fx = Math.cos(ang) * dist;
       const fz = Math.sin(ang) * dist;
-      const fy = islandSurfaceY(dist, ang) + 0.01;
+      const fy = islandSurfaceY(dist, ang) + 0.012;
       const fRot = rand() * Math.PI * 2;
-      const sz = 0.048 + rand() * 0.028;
+      const sz = 0.045 + rand() * 0.025;
 
       foliageMB.ensureCapacity(3);
       const c = Math.cos(fRot);
       const s = Math.sin(fRot);
-      const v0 = foliageMB.addVertex(fx - c * sz, fy, fz - s * sz, 0, 1, 0, 0.92, 0.38, 0.58, 0);
-      const v1 = foliageMB.addVertex(fx + s * sz * 0.7, fy + 0.005, fz - c * sz * 0.7, 0, 1, 0, 0.98, 0.68, 0.80, 0);
-      const v2 = foliageMB.addVertex(fx + c * sz, fy, fz + s * sz, 0, 1, 0, 0.88, 0.30, 0.50, 0);
+      const v0 = foliageMB.addVertex(fx - c * sz, fy, fz - s * sz, 0, 1, 0, 0.94, 0.48, 0.64, 0);
+      const v1 = foliageMB.addVertex(fx + s * sz * 0.7, fy + 0.004, fz - c * sz * 0.7, 0, 1, 0, 0.99, 0.74, 0.84, 0);
+      const v2 = foliageMB.addVertex(fx + c * sz, fy, fz + s * sz, 0, 1, 0, 0.90, 0.38, 0.56, 0);
       foliageMB.addTri(v0, v1, v2);
     }
   }
@@ -1819,6 +1896,7 @@ export default function PeachTreeScene3D({
       return prog;
     }
 
+    const fbmOctaves = isLowPower ? 2 : 3;
     const GLSL_NOISE = `
       float hash21(vec2 p) {
         p = fract(p * vec2(234.34, 435.345));
@@ -1859,13 +1937,15 @@ export default function PeachTreeScene3D({
       float fbm(vec2 p) {
         float v = 0.0;
         float amp = 0.5;
+        float norm = 0.0;
         mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < ${fbmOctaves}; i++) {
           v += amp * (snoise(p) * 0.5 + 0.5);
+          norm += amp;
           p = rot * p * 2.02 + vec2(17.1, 31.7);
           amp *= 0.5;
         }
-        return v;
+        return v / norm;
       }
       vec3 filmic(vec3 x) {
         x = max(vec3(0.0), x);
@@ -2065,13 +2145,16 @@ export default function PeachTreeScene3D({
           p.y += flutter * 0.5;
         }
 
+        const float treeBaseY = ${islandSurfaceY(0, 0).toFixed(4)};
         if (uTreeScale != 1.0) {
-          p *= uTreeScale;
+          p.y = treeBaseY + (p.y - treeBaseY) * uTreeScale;
+          p.xz *= uTreeScale;
         }
         if (uWaterPulse > 0.001) {
           float squash = sin(uWaterPulse * 3.14159 * 2.0) * 0.035;
-          p.y *= 1.0 + squash * smoothstep(0.0, 0.5, max(0.0, p.y));
-          p.xz *= 1.0 - squash * 0.35 * smoothstep(0.0, 0.5, max(0.0, p.y));
+          float pulseMask = smoothstep(treeBaseY, treeBaseY + 0.55, p.y);
+          p.y = treeBaseY + (p.y - treeBaseY) * (1.0 + squash * pulseMask);
+          p.xz *= 1.0 - squash * 0.35 * pulseMask;
         }
 
         vWorldPos = p;
@@ -2234,7 +2317,7 @@ export default function PeachTreeScene3D({
 
         // Mode 0 (Bark), Mode 2 (Island), Mode 5 (3D Grass), Mode 6 (Mossy Stones)
         vec3 base = vColor;
-        if (uMaterialMode > 1.5) {
+        if (uMaterialMode > 1.5 && camDist < 19.0) {
           float grain = fbm(vWorldPos.xz * 2.2 + vWorldPos.y * 1.2);
           float micro = snoise(vWorldPos.xz * 11.0) * 0.5 + 0.5;
           base *= 0.88 + grain * 0.20 + (micro - 0.5) * 0.05;
@@ -2746,7 +2829,7 @@ export default function PeachTreeScene3D({
 
       const dpr = Math.min(
         window.devicePixelRatio || 1,
-        isLowPower ? 1.35 : 1.75
+        isLowPower ? 1.2 : 1.65
       );
       const cssW = canvas.clientWidth || window.innerWidth;
       const cssH = canvas.clientHeight || window.innerHeight;
