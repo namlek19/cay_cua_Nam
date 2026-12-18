@@ -1,7 +1,7 @@
-import { Be_Vietnam_Pro, Lora } from "next/font/google";
+import { Baloo_2, Lora } from "next/font/google";
 import "./globals.css";
 
-const beVietnamPro = Be_Vietnam_Pro({
+const baloo2 = Baloo_2({
   subsets: ["vietnamese", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
@@ -34,7 +34,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} ${lora.variable}`}>
+    <html lang="vi" className={`${baloo2.variable} ${lora.variable}`}>
       <body className="font-sans antialiased text-[#162b3d]">{children}</body>
     </html>
   );

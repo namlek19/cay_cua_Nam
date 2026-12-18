@@ -195,120 +195,125 @@ export default function PhoenixTreeStage({
         })}
       </div>
 
-      {/* 3. Icon Bình tưới nước PNG giữ nguyên, đặt gọn góc dưới phải */}
-      <motion.button
-        type="button"
-        onClick={onWaterClick}
-        disabled={disabledWater || isWatering}
-        title="Bấm để tưới nước cho cây"
-        whileHover={{ scale: 1.08, rotate: -8 }}
-        whileTap={{ scale: 0.92 }}
-        animate={
-          isWatering
-            ? {
-                y: [-5, -45, -40, 0],
-                x: [0, -24, -20, 0],
-                rotate: [0, -32, -26, 0],
-                scale: [1, 1.08, 1.05, 1],
-              }
-            : {
-                y: [0, -4, 0],
-                x: 0,
-                rotate: 0,
-                scale: 1,
-              }
-        }
-        transition={
-          isWatering
-            ? { duration: 1.5, ease: "easeInOut" }
-            : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
-        }
-        className="pointer-events-auto fixed bottom-[calc(0.85rem+env(safe-area-inset-bottom,0px))] right-3 z-30 flex cursor-pointer flex-col items-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 sm:bottom-8 sm:right-8"
-      >
-        <img
-          src="/assets/watering_can.png"
-          alt="Tưới nước"
-          draggable={false}
-          className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.45)] sm:h-32 sm:w-32 md:h-36 md:w-36"
-        />
+      {/* Soft bottom-edge legibility scrim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-32 bg-gradient-to-t from-[#08121e]/35 to-transparent"
+      />
 
-        <AnimatePresence>
-          {isWatering && (
-            <div className="pointer-events-none absolute -bottom-5 -left-6 flex gap-1.5">
-              {[0, 1, 2, 3, 4].map((dropIdx) => (
-                <motion.span
-                  key={dropIdx}
-                  initial={{ opacity: 0, y: -8, x: 0, scale: 0.6 }}
-                  animate={{
-                    opacity: [0, 1, 0.9, 0],
-                    y: [0, 34, 58],
-                    x: [-dropIdx * 4, -14 - dropIdx * 6],
-                    scale: [0.7, 1.1, 0.5],
-                  }}
-                  transition={{
-                    duration: 0.6,
-                    repeat: 2,
-                    delay: dropIdx * 0.1,
-                    ease: "easeIn",
-                  }}
-                  className="block h-3 w-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.95)]"
-                />
-              ))}
-            </div>
-          )}
-        </AnimatePresence>
-      </motion.button>
-
-      {/* 4. Nút bật/tắt Tự xoay 360° gọn ở góc dưới trái */}
-      <div className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-3 z-30 sm:bottom-5 sm:left-6">
-        <button
+      {/* 3. Cụm trung tâm dưới đáy: Bình tưới nước PNG + điều khiển Tự xoay & Lật trang tối giản */}
+      <div className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-1 sm:bottom-5">
+        <motion.button
           type="button"
-          onClick={() => setAutoRotate((prev) => !prev)}
-          aria-pressed={autoRotate}
-          title="Bật hoặc tắt tự xoay 360°"
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-[#c5daf0] bg-white/95 px-3 py-1.5 text-[11px] font-semibold text-[#162b3d] shadow-[0_6px_18px_rgba(18,52,86,0.12)] backdrop-blur-sm transition hover:bg-white active:scale-95 sm:text-xs"
+          onClick={onWaterClick}
+          disabled={disabledWater || isWatering}
+          title="Bấm để tưới nước cho cây"
+          whileHover={{ scale: 1.08, rotate: -8 }}
+          whileTap={{ scale: 0.92 }}
+          animate={
+            isWatering
+              ? {
+                  y: [-5, -45, -40, 0],
+                  x: [0, -24, -20, 0],
+                  rotate: [0, -32, -26, 0],
+                  scale: [1, 1.08, 1.05, 1],
+                }
+              : {
+                  y: [0, -4, 0],
+                  x: 0,
+                  rotate: 0,
+                  scale: 1,
+                }
+          }
+          transition={
+            isWatering
+              ? { duration: 1.5, ease: "easeInOut" }
+              : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+          }
+          className="pointer-events-auto relative flex cursor-pointer flex-col items-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
         >
-          <RotateCw
-            className={`h-3.5 w-3.5 ${
-              autoRotate ? "text-[#d44572]" : "text-[#627d93]"
-            }`}
+          <img
+            src="/assets/watering_can.png"
+            alt="Tưới nước"
+            draggable={false}
+            className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(6,16,28,0.45)] sm:h-24 sm:w-24 md:h-28 md:w-28"
           />
-          <span>{autoRotate ? "Đang xoay" : "Tự xoay"}</span>
-        </button>
-      </div>
 
-      {/* 5. Nút lật trang bãi cỏ khi có > 50 bông hoa (từ bông thứ 51) */}
-      {totalPages > 1 && (
-        <div className="pointer-events-none fixed bottom-[calc(3.1rem+env(safe-area-inset-bottom,0px))] left-3 z-30 sm:bottom-5 sm:left-1/2 sm:-translate-x-1/2">
-          <div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-[#c5daf0] bg-white/95 px-2.5 py-1 text-xs font-semibold text-[#162b3d] shadow-[0_6px_18px_rgba(18,52,86,0.12)] backdrop-blur-sm sm:px-3">
-            <button
-              type="button"
-              onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
-              disabled={safePage === 0}
-              aria-label="Vườn hoa trước"
-              className="rounded-full p-1 text-[#1d5ec4] transition hover:bg-[#edf4fe] active:scale-90 disabled:opacity-35"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+          <AnimatePresence>
+            {isWatering && (
+              <div className="pointer-events-none absolute -bottom-5 -left-6 flex gap-1.5">
+                {[0, 1, 2, 3, 4].map((dropIdx) => (
+                  <motion.span
+                    key={dropIdx}
+                    initial={{ opacity: 0, y: -8, x: 0, scale: 0.6 }}
+                    animate={{
+                      opacity: [0, 1, 0.9, 0],
+                      y: [0, 34, 58],
+                      x: [-dropIdx * 4, -14 - dropIdx * 6],
+                      scale: [0.7, 1.1, 0.5],
+                    }}
+                    transition={{
+                      duration: 0.6,
+                      repeat: 2,
+                      delay: dropIdx * 0.1,
+                      ease: "easeIn",
+                    }}
+                    className="block h-3 w-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.95)]"
+                  />
+                ))}
+              </div>
+            )}
+          </AnimatePresence>
+        </motion.button>
 
-            <span className="whitespace-nowrap px-1 text-[11px] sm:px-1.5 sm:text-xs tabular-nums">
-              Khu vườn {safePage + 1}/{totalPages}
-            </span>
+        <div className="pointer-events-auto flex items-center gap-3 text-xs font-medium tracking-wide text-white/80 drop-shadow-[0_2px_10px_rgba(6,16,28,0.5)]">
+          <button
+            type="button"
+            onClick={() => setAutoRotate((prev) => !prev)}
+            aria-pressed={autoRotate}
+            title="Bật hoặc tắt tự xoay 360°"
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 transition hover:bg-white/10 hover:text-white active:scale-95"
+          >
+            <RotateCw
+              className={`h-3.5 w-3.5 ${
+                autoRotate ? "text-[#f48fb1]" : "text-white/60"
+              }`}
+            />
+            <span>{autoRotate ? "Đang xoay" : "Tạm dừng"}</span>
+          </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))
-              }
-              disabled={safePage >= totalPages - 1}
-              aria-label="Vườn hoa tiếp theo"
-              className="rounded-full p-1 text-[#1d5ec4] transition hover:bg-[#edf4fe] active:scale-90 disabled:opacity-35"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
+          {totalPages > 1 && (
+            <>
+              <span className="h-3 w-px bg-white/30" aria-hidden="true" />
+              <div className="inline-flex items-center gap-1 tabular-nums">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((prev) => Math.max(0, prev - 1))}
+                  disabled={safePage === 0}
+                  aria-label="Vườn hoa trước"
+                  className="rounded-full p-1 text-white/85 transition hover:bg-white/10 hover:text-white active:scale-90 disabled:opacity-35"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                </button>
+                <span className="whitespace-nowrap px-0.5 text-xs">
+                  {safePage + 1}/{totalPages}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(totalPages - 1, prev + 1))
+                  }
+                  disabled={safePage >= totalPages - 1}
+                  aria-label="Vườn hoa tiếp theo"
+                  className="rounded-full p-1 text-white/85 transition hover:bg-white/10 hover:text-white active:scale-90 disabled:opacity-35"
+                >
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </>
   );
 }
