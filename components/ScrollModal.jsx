@@ -41,9 +41,9 @@ export default function ScrollModal({
             type="button"
             onClick={onClose}
             aria-label="Đóng cuộn thư"
-            className="absolute -top-3 right-0 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-[#edd8bc] bg-[#6e381d] text-[#fff8ee] shadow-lg transition hover:bg-[#582c16] active:scale-95 sm:-right-2"
+            className="absolute -top-3 right-1 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[#dfd0b8] bg-[#7c563d] text-[#fff8ee] shadow-lg transition hover:bg-[#664530] active:scale-95 sm:-right-1"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
 
           {/* Parchment Container using /assets/scroll_open_bg.png */}
@@ -54,27 +54,28 @@ export default function ScrollModal({
               backgroundSize: "100% 100%",
             }}
           >
-            {/* Header Info */}
-            <div className="border-b border-[#5b351e]/20 pb-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2 text-[#3a2114]">
+            {/* Header Info (zero chunky pill badges — clean editorial ink) */}
+            <div className="border-b border-[#6e4a30]/20 pb-2.5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-1.5 text-[#3a271c]">
                   <h3 className="text-base font-bold tracking-tight sm:text-lg">
                     {displayName}
                   </h3>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#6e381d]/10 px-2.5 py-0.5 text-xs font-semibold text-[#5b351e] tabular-nums">
-                    <Droplets className="h-3 w-3 text-[#1d5ec4]" />
-                    đã tưới {waterCount} lần
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#7a5c46] tabular-nums">
+                    <span aria-hidden="true">·</span>
+                    <Droplets className="h-3 w-3 text-[#4a7c66]" />
+                    đã làm {waterCount} nháy
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-semibold">
+                <div className="flex items-center gap-1.5 text-xs font-semibold">
                   {isSecret ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#9e2249]/15 px-2.5 py-0.5 text-[#8a1c3f]">
+                    <span className="inline-flex items-center gap-1 text-[#9e3556]">
                       <Lock className="h-3 w-3" />
                       Thư bí mật
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#1c6b3a]/15 px-2.5 py-0.5 text-[#185c32]">
+                    <span className="inline-flex items-center gap-1 text-[#3e715b]">
                       <Globe className="h-3 w-3" />
                       Công khai
                     </span>
@@ -85,14 +86,14 @@ export default function ScrollModal({
 
             {/* Body Message */}
             <div className="custom-scrollbar my-3 max-h-[170px] overflow-y-auto overscroll-contain pr-1 sm:my-4 sm:max-h-[210px]">
-              <p className="whitespace-pre-wrap break-words font-serif text-sm leading-relaxed text-[#3a2114] sm:text-base">
+              <p className="whitespace-pre-wrap break-words font-serif text-sm leading-relaxed text-[#362419] sm:text-base">
                 “{branch.note}”
               </p>
             </div>
 
             {/* Footer Date & Admin Visibility Toggle */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#5b351e]/15 pt-2 text-xs text-[#69432a]">
-              <span className="inline-flex items-center gap-1 font-medium">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#6e4a30]/15 pt-2 text-xs text-[#7a5c46]">
+              <span className="inline-flex items-center gap-1 font-medium tabular-nums">
                 <Calendar className="h-3.5 w-3.5" />
                 {branch.dateStr || "Hôm nay"}
               </span>
@@ -104,8 +105,8 @@ export default function ScrollModal({
                   onClick={() => onToggleVisibility(branch)}
                   className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition active:scale-95 disabled:opacity-60 ${
                     isSecret
-                      ? "border-[#1c6b3a]/30 bg-[#1c6b3a]/15 text-[#185c32] hover:bg-[#1c6b3a]/25"
-                      : "border-[#9e2249]/30 bg-[#9e2249]/15 text-[#8a1c3f] hover:bg-[#9e2249]/25"
+                      ? "border-[#3e715b]/35 bg-[#3e715b]/10 text-[#3e715b] hover:bg-[#3e715b]/20"
+                      : "border-[#9e3556]/35 bg-[#9e3556]/10 text-[#9e3556] hover:bg-[#9e3556]/20"
                   }`}
                 >
                   {isSecret ? (

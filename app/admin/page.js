@@ -299,31 +299,43 @@ export default function AdminPage() {
               animate={{ scale: 1, y: 0, opacity: 1 }}
               exit={{ scale: 0.96, y: 10, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="w-full max-w-sm rounded-3xl border border-[#c8dcf0] bg-white p-6 text-[#162b3d] shadow-[0_24px_60px_rgba(16,42,72,0.24)]"
+              className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#dfd1bc] bg-[#fbf6ec] p-6 text-[#35271f] shadow-[0_24px_60px_rgba(10,18,28,0.34)]"
             >
-              <div className="mb-5 flex flex-col items-center text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e5b6c5] bg-[#fdf1f5] text-[#d44572]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-1.5 rounded-[20px] border border-[#bca587]/35"
+              />
+              <img
+                src="/assets/modal_peach_sprig.png"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute -bottom-2 -right-2 h-24 w-24 select-none object-contain opacity-25"
+              />
+
+              <div className="relative z-10 mb-5 flex flex-col items-center text-center">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e6bcc9] bg-[#faedf1] text-[#c95477]">
                   <KeyRound className="h-6 w-6" />
                 </div>
-                <h1 className="text-lg font-bold text-[#162b3d] sm:text-xl">
+                <h1 className="text-lg font-bold text-[#35271f] sm:text-xl">
                   Khu Vườn Của Nam
                 </h1>
-                <p className="mt-1 text-xs text-[#4b657a]">
+                <p className="mt-1 text-xs text-[#746256]">
                   Nhập PIN 6 số để mở khu vườn.
                 </p>
               </div>
 
-              <form onSubmit={handlePinFormSubmit} className="space-y-4">
-                <div className="flex justify-center gap-2">
+              <form onSubmit={handlePinFormSubmit} className="relative z-10 space-y-4">
+                <div className="flex justify-center gap-2.5">
                   {[0, 1, 2, 3, 4, 5].map((idx) => {
                     const filled = idx < pinInput.length;
                     return (
                       <div
                         key={idx}
-                        className={`flex h-11 w-10 items-center justify-center rounded-2xl border text-lg font-bold transition ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-2xl border text-lg font-bold transition ${
                           filled
-                            ? "border-[#e5a8b9] bg-[#fdf1f5] text-[#9e254c]"
-                            : "border-[#cde0f2] bg-[#f2f7fc] text-[#627d93]"
+                            ? "border-[#e6bcc9] bg-[#faedf1] text-[#c95477]"
+                            : "border-[#dfd1bc] bg-[#f4ede0] text-[#9a887a]"
                         }`}
                       >
                         {filled ? "•" : ""}
@@ -346,11 +358,11 @@ export default function AdminPage() {
                     }
                   }}
                   placeholder="Nhập 6 số PIN"
-                  className="w-full rounded-2xl border border-[#c8dcf0] bg-[#f2f7fc] px-3.5 py-2.5 text-center text-xs text-[#162b3d] placeholder-[#627d93] outline-none transition focus:border-[#1d5ec4] focus:bg-white"
+                  className="w-full rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] px-3.5 py-2.5 text-center text-xs text-[#35271f] placeholder-[#9a887a] outline-none transition focus:border-[#c95477] focus:bg-[#fffdf8]"
                 />
 
                 {pinError && (
-                  <p className="rounded-xl border border-[#f1bfd0] bg-[#fdf0f4] px-3 py-2 text-center text-xs font-semibold text-[#9e2249]">
+                  <p className="rounded-xl border border-[#e6bcc9] bg-[#faedf1] px-3 py-2 text-center text-xs font-semibold text-[#9e3556]">
                     {pinError}
                   </p>
                 )}
@@ -361,7 +373,7 @@ export default function AdminPage() {
                       key={num}
                       type="button"
                       onClick={() => handleDigitPress(num)}
-                      className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-base font-bold text-[#162b3d] transition hover:bg-[#e6f0fa] active:scale-95"
+                      className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-base font-bold text-[#35271f] transition hover:bg-[#ebe1cf] active:scale-95"
                     >
                       {num}
                     </button>
@@ -372,14 +384,14 @@ export default function AdminPage() {
                       setPinInput("");
                       setPinError("");
                     }}
-                    className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-xs font-semibold text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-95"
+                    className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-xs font-semibold text-[#746256] transition hover:bg-[#ebe1cf] active:scale-95"
                   >
                     Xóa hết
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDigitPress(0)}
-                    className="h-11 rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-base font-bold text-[#162b3d] transition hover:bg-[#e6f0fa] active:scale-95"
+                    className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-base font-bold text-[#35271f] transition hover:bg-[#ebe1cf] active:scale-95"
                   >
                     0
                   </button>
@@ -387,7 +399,7 @@ export default function AdminPage() {
                     type="button"
                     onClick={handleBackspace}
                     aria-label="Xóa 1 số"
-                    className="flex h-11 items-center justify-center rounded-2xl border border-[#d5e4f3] bg-[#f2f7fc] text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-95"
+                    className="flex h-11 items-center justify-center rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-[#746256] transition hover:bg-[#ebe1cf] active:scale-95"
                   >
                     <Delete className="h-4 w-4" />
                   </button>
@@ -396,16 +408,16 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={isVerifying || pinInput.length !== 6}
-                  className="w-full rounded-2xl bg-[#d44572] py-3 text-sm font-semibold text-white transition hover:bg-[#bc3661] active:scale-[0.98] disabled:opacity-50"
+                  className="w-full rounded-2xl bg-[#c95477] py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(185,68,102,0.25)] transition hover:bg-[#b34264] active:scale-[0.98] disabled:opacity-50"
                 >
                   {isVerifying ? "Đang kiểm tra..." : "Mở khóa"}
                 </button>
               </form>
 
-              <div className="mt-4 flex items-center justify-center border-t border-[#e3eef8] pt-3">
+              <div className="relative z-10 mt-4 flex items-center justify-center border-t border-[#dfd1bc]/70 pt-3">
                 <Link
                   href="/"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4b657a] transition hover:text-[#1d5ec4]"
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#746256] transition hover:text-[#c95477]"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                   Về trang khách

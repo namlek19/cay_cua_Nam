@@ -141,7 +141,7 @@ export default function GuestWaterModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#0e2236]/45 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#0b1622]/45 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-sm sm:p-4"
         >
           <motion.div
             key="guest-single-modal"
@@ -150,18 +150,32 @@ export default function GuestWaterModal({
             exit={{ scale: 0.96, opacity: 0, y: 12 }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#c5daf0] bg-white text-[#162b3d] shadow-[0_20px_50px_rgba(16,42,72,0.22)]"
+            className="relative flex max-h-[calc(100dvh-1.5rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[#dfd1bc] bg-[#fbf6ec] text-[#35271f] shadow-[0_24px_60px_rgba(10,18,28,0.34)]"
           >
+            {/* Delicate stationery inner hairline frame */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-1.5 rounded-[20px] border border-[#bca587]/35"
+            />
+            {/* Hand-painted watercolor peach sprig corner accent */}
+            <img
+              src="/assets/modal_peach_sprig.png"
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none absolute -bottom-2 -right-2 h-28 w-28 select-none object-contain opacity-25"
+            />
+
             {/* Header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-[#e3eef8] px-4 py-3.5 sm:px-5">
-              <h3 className="text-base font-bold text-[#162b3d] sm:text-lg">
+            <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-[#dfd1bc]/70 px-5 py-3.5 sm:px-6">
+              <h3 className="text-base font-bold text-[#35271f] sm:text-lg">
                 Để lại lời nhắn của bạn nhaaaa
               </h3>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng"
-                className="rounded-full border border-[#cde0f2] bg-[#f2f7fc] p-1.5 text-[#4b657a] transition hover:bg-[#e6f0fa] active:scale-90"
+                className="rounded-full border border-[#dfd1bc] bg-[#f4ede0] p-1.5 text-[#746256] transition hover:bg-[#ebe1cf] active:scale-90"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -170,14 +184,14 @@ export default function GuestWaterModal({
             {/* Single-step compact form */}
             <form
               onSubmit={handleSubmit}
-              className="space-y-3.5 overflow-y-auto overscroll-contain p-4 sm:p-5"
+              className="relative z-10 space-y-3.5 overflow-y-auto overscroll-contain p-5 sm:p-6"
             >
               {/* 1. Tên (gọn 1 dòng hoặc chip nếu đã có tên) */}
               {!editingName && trimmedName ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-[#d8e6f4] bg-[#f4f9fe] px-3.5 py-2 text-xs">
-                  <span className="truncate text-[#4b657a]">
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0]/85 px-3.5 py-2 text-xs">
+                  <span className="truncate text-[#746256]">
                     Tên bạn là:{" "}
-                    <b className="font-semibold text-[#162b3d]">{trimmedName}</b>
+                    <b className="font-semibold text-[#35271f]">{trimmedName}</b>
                   </span>
                   <button
                     type="button"
@@ -185,7 +199,7 @@ export default function GuestWaterModal({
                       setEditingName(true);
                       setTimeout(() => nameInputRef.current?.focus(), 0);
                     }}
-                    className="shrink-0 font-semibold text-[#1d5ec4] hover:underline"
+                    className="shrink-0 font-semibold text-[#c95477] hover:underline"
                   >
                     Đổi
                   </button>
@@ -195,12 +209,12 @@ export default function GuestWaterModal({
                   <div className="flex items-center justify-between">
                     <label
                       htmlFor="guest-name-input"
-                      className="text-xs font-semibold text-[#162b3d]"
+                      className="text-xs font-semibold text-[#746256]"
                     >
                       Tên bạn là
                     </label>
                     {name.length >= 30 && (
-                      <span className="text-[11px] text-[#627d93] tabular-nums">
+                      <span className="text-[11px] text-[#9a887a] tabular-nums">
                         {name.length}/40
                       </span>
                     )}
@@ -222,14 +236,14 @@ export default function GuestWaterModal({
                       placeholder="Để trống = Ẩn danh"
                       maxLength={40}
                       autoFocus={editingName && initialMode === "name"}
-                      className="w-full rounded-xl border border-[#c8dcf0] bg-[#f2f7fc] py-2.5 pl-3.5 pr-9 text-sm text-[#162b3d] placeholder-[#627d93] outline-none transition focus:border-[#1d5ec4] focus:bg-white"
+                      className="w-full rounded-2xl border border-[#dfd1bc] bg-[#f4ede0]/85 py-2.5 pl-3.5 pr-9 text-sm text-[#35271f] placeholder-[#9a887a] outline-none transition focus:border-[#c95477] focus:bg-[#fffdf8]"
                     />
                     {name.length > 0 && (
                       <button
                         type="button"
                         onClick={handleClearName}
                         aria-label="Xóa tên để ẩn danh"
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#627d93] transition hover:bg-[#e3eef8] hover:text-[#162b3d]"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#9a887a] transition hover:bg-[#e8dcc9] hover:text-[#35271f]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -243,12 +257,12 @@ export default function GuestWaterModal({
                 <div className="flex items-center justify-between">
                   <label
                     htmlFor="guest-note-input"
-                    className="text-xs font-semibold text-[#162b3d]"
+                    className="text-xs font-semibold text-[#746256]"
                   >
                     Lời nhắn
                   </label>
                   {note.length >= 400 && (
-                    <span className="text-[11px] text-[#627d93] tabular-nums">
+                    <span className="text-[11px] text-[#9a887a] tabular-nums">
                       {note.length}/500
                     </span>
                   )}
@@ -268,37 +282,37 @@ export default function GuestWaterModal({
                   placeholder="Viết lời nhắn cho Nam (không bắt buộc)..."
                   maxLength={500}
                   autoFocus={!editingName || initialMode === "form"}
-                  className="w-full resize-none rounded-xl border border-[#c8dcf0] bg-[#f2f7fc] p-3 text-sm text-[#162b3d] placeholder-[#627d93] outline-none transition focus:border-[#1d5ec4] focus:bg-white"
+                  className="w-full resize-none rounded-2xl border border-[#dfd1bc] bg-[#f4ede0]/85 p-3 font-serif text-sm leading-relaxed text-[#35271f] placeholder-[#9a887a] outline-none transition focus:border-[#c95477] focus:bg-[#fffdf8]"
                 />
               </div>
 
               {/* 3. Chọn Công khai / Bí mật gọn 1 hàng khi có chữ */}
               {hasTypedNote && (
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-[#162b3d]">
-                    Bạn có muốn cho người khác đọc text không?
+                  <label className="block text-xs font-semibold text-[#746256]">
+                    Bạn có muốn cho người khác đọc không?
                   </label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => setIsPublic(true)}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${
+                      className={`flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${
                         isPublic
-                          ? "border-[#86d2a4] bg-[#ebf8ef]"
-                          : "border-[#dce9f5] bg-[#f7fbff] opacity-75 hover:opacity-100"
+                          ? "border-[#b8d8c5] bg-[#ebf4ee]"
+                          : "border-[#dfd1bc] bg-[#f4ede0]/70 opacity-75 hover:opacity-100"
                       }`}
                     >
                       <img
                         src="/assets/scroll_public.png"
                         alt="Cuộn thư công khai"
-                        className="h-7 w-6 shrink-0 object-contain"
+                        className="h-8 w-6 shrink-0 object-contain"
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1 text-xs font-semibold text-[#1c6b3a]">
+                        <div className="flex items-center gap-1 text-xs font-semibold text-[#3e715b]">
                           <Globe className="h-3 w-3 shrink-0" />
                           <span>Công khai</span>
                         </div>
-                        <p className="truncate text-[10px] text-[#4b657a]">
+                        <p className="truncate text-[10.5px] text-[#746256]">
                           Mọi người đọc
                         </p>
                       </div>
@@ -307,23 +321,23 @@ export default function GuestWaterModal({
                     <button
                       type="button"
                       onClick={() => setIsPublic(false)}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${
+                      className={`flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-left transition active:scale-[0.98] ${
                         !isPublic
-                          ? "border-[#e5a8b9] bg-[#fdf0f4]"
-                          : "border-[#dce9f5] bg-[#f7fbff] opacity-75 hover:opacity-100"
+                          ? "border-[#e6bcc9] bg-[#faedf1]"
+                          : "border-[#dfd1bc] bg-[#f4ede0]/70 opacity-75 hover:opacity-100"
                       }`}
                     >
                       <img
                         src="/assets/scroll_locked.png"
                         alt="Cuộn thư bí mật"
-                        className="h-7 w-6 shrink-0 object-contain"
+                        className="h-8 w-6 shrink-0 object-contain"
                       />
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1 text-xs font-semibold text-[#9e2249]">
+                        <div className="flex items-center gap-1 text-xs font-semibold text-[#9e3556]">
                           <Lock className="h-3 w-3 shrink-0" />
                           <span>Bí mật</span>
                         </div>
-                        <p className="truncate text-[10px] text-[#4b657a]">
+                        <p className="truncate text-[10.5px] text-[#746256]">
                           chỉ Nam được đọc
                         </p>
                       </div>
@@ -339,7 +353,7 @@ export default function GuestWaterModal({
                     type="button"
                     disabled={isSubmitting}
                     onClick={handleDelete}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#f1bfd0] bg-[#fdf0f4] px-3.5 py-2.5 text-xs font-semibold text-[#9e2249] transition hover:bg-[#fae2ea] active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-[#e6bcc9] bg-[#faedf1] px-3.5 py-2.5 text-xs font-semibold text-[#9e3556] transition hover:bg-[#f5dfe6] active:scale-[0.98] disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" />
                     Xóa
@@ -349,7 +363,7 @@ export default function GuestWaterModal({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 rounded-xl bg-[#d44572] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#bc3661] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1 rounded-2xl bg-[#c95477] px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(185,68,102,0.25)] transition hover:bg-[#b34264] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {submitLabel}
                 </button>
