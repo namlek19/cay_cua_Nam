@@ -328,31 +328,205 @@ function disposeChunks(gl, chunks) {
 }
 
 // =========================================================================
-// 4. SEAMLESS 3D SPRING LAKE ISLET WORLD (NO FLOATING POT OR BOTTOM BAND)
+// 4. SEAMLESS 3D "HỒ SƯƠNG MÙA XUÂN" WORLD (PAINTERLY ISLAND, KARST & MIRROR LAKE)
 // =========================================================================
+function shoreRadiusMod(th) {
+  return (
+    ISLAND_RADIUS +
+    0.26 * Math.sin(th * 2.0 + 0.6) +
+    0.16 * Math.cos(th * 3.0 - 0.9) +
+    0.09 * Math.sin(th * 5.0 + 1.8)
+  );
+}
+
+const TIME_MOODS = [
+  {
+    // 0: Sương Mai (05:00 - 10:59)
+    skyZenith: [0.36, 0.59, 0.72],
+    skyMid: [0.68, 0.82, 0.84],
+    skyHorizon: [0.95, 0.91, 0.82],
+    fogColor: [0.84, 0.87, 0.82],
+    sunColor: [1.0, 0.95, 0.82],
+    sunDir: v3.norm([0.62, 0.34, -0.7]),
+    cloudLight: [0.99, 0.97, 0.92],
+    cloudShade: [0.73, 0.82, 0.85],
+    waterShallow: [0.38, 0.63, 0.58],
+    waterDeep: [0.24, 0.44, 0.53],
+    ambientSky: [0.68, 0.79, 0.82],
+    ambientGnd: [0.46, 0.49, 0.38],
+    sunIntensity: 0.92,
+    fogDensity: 0.024,
+    mtnNear: [0.34, 0.49, 0.44],
+    mtnMid: [0.47, 0.61, 0.6],
+    mtnFar: [0.64, 0.75, 0.75],
+    nightFactor: 0.0,
+  },
+  {
+    // 1: Nắng Chiều (11:00 - 16:29)
+    skyZenith: [0.29, 0.53, 0.74],
+    skyMid: [0.64, 0.81, 0.86],
+    skyHorizon: [0.98, 0.86, 0.68],
+    fogColor: [0.91, 0.85, 0.73],
+    sunColor: [1.0, 0.87, 0.62],
+    sunDir: v3.norm([-0.74, 0.28, -0.6]),
+    cloudLight: [1.0, 0.93, 0.8],
+    cloudShade: [0.76, 0.74, 0.72],
+    waterShallow: [0.34, 0.59, 0.52],
+    waterDeep: [0.21, 0.4, 0.49],
+    ambientSky: [0.72, 0.77, 0.78],
+    ambientGnd: [0.5, 0.46, 0.32],
+    sunIntensity: 1.05,
+    fogDensity: 0.021,
+    mtnNear: [0.33, 0.46, 0.36],
+    mtnMid: [0.48, 0.58, 0.52],
+    mtnFar: [0.69, 0.73, 0.67],
+    nightFactor: 0.0,
+  },
+  {
+    // 2: Hoàng Hôn (16:30 - 18:44)
+    skyZenith: [0.24, 0.31, 0.5],
+    skyMid: [0.68, 0.52, 0.56],
+    skyHorizon: [0.96, 0.68, 0.49],
+    fogColor: [0.86, 0.66, 0.56],
+    sunColor: [1.0, 0.71, 0.44],
+    sunDir: v3.norm([-0.82, 0.16, -0.54]),
+    cloudLight: [1.0, 0.78, 0.58],
+    cloudShade: [0.54, 0.43, 0.5],
+    waterShallow: [0.4, 0.46, 0.46],
+    waterDeep: [0.22, 0.28, 0.4],
+    ambientSky: [0.68, 0.55, 0.58],
+    ambientGnd: [0.42, 0.32, 0.28],
+    sunIntensity: 0.95,
+    fogDensity: 0.023,
+    mtnNear: [0.32, 0.32, 0.34],
+    mtnMid: [0.47, 0.4, 0.44],
+    mtnFar: [0.66, 0.52, 0.52],
+    nightFactor: 0.15,
+  },
+  {
+    // 3: Đêm Đom Đóm (18:45 - 04:59)
+    skyZenith: [0.05, 0.09, 0.18],
+    skyMid: [0.1, 0.18, 0.3],
+    skyHorizon: [0.19, 0.29, 0.4],
+    fogColor: [0.15, 0.24, 0.34],
+    sunColor: [0.86, 0.92, 1.0],
+    sunDir: v3.norm([0.55, 0.32, -0.77]),
+    cloudLight: [0.28, 0.38, 0.5],
+    cloudShade: [0.09, 0.14, 0.22],
+    waterShallow: [0.1, 0.22, 0.3],
+    waterDeep: [0.05, 0.11, 0.2],
+    ambientSky: [0.26, 0.36, 0.5],
+    ambientGnd: [0.14, 0.18, 0.2],
+    sunIntensity: 0.58,
+    fogDensity: 0.025,
+    mtnNear: [0.09, 0.16, 0.22],
+    mtnMid: [0.12, 0.2, 0.28],
+    mtnFar: [0.16, 0.24, 0.34],
+    nightFactor: 1.0,
+  },
+];
+
+function blendMoods(a, b, t) {
+  const k = clamp(t, 0, 1);
+  return {
+    skyZenith: v3.lerp(a.skyZenith, b.skyZenith, k),
+    skyMid: v3.lerp(a.skyMid, b.skyMid, k),
+    skyHorizon: v3.lerp(a.skyHorizon, b.skyHorizon, k),
+    fogColor: v3.lerp(a.fogColor, b.fogColor, k),
+    sunColor: v3.lerp(a.sunColor, b.sunColor, k),
+    sunDir: v3.norm(v3.lerp(a.sunDir, b.sunDir, k)),
+    cloudLight: v3.lerp(a.cloudLight, b.cloudLight, k),
+    cloudShade: v3.lerp(a.cloudShade, b.cloudShade, k),
+    waterShallow: v3.lerp(a.waterShallow, b.waterShallow, k),
+    waterDeep: v3.lerp(a.waterDeep, b.waterDeep, k),
+    ambientSky: v3.lerp(a.ambientSky, b.ambientSky, k),
+    ambientGnd: v3.lerp(a.ambientGnd, b.ambientGnd, k),
+    sunIntensity: lerp(a.sunIntensity, b.sunIntensity, k),
+    fogDensity: lerp(a.fogDensity, b.fogDensity, k),
+    mtnNear: v3.lerp(a.mtnNear, b.mtnNear, k),
+    mtnMid: v3.lerp(a.mtnMid, b.mtnMid, k),
+    mtnFar: v3.lerp(a.mtnFar, b.mtnFar, k),
+    nightFactor: lerp(a.nightFactor, b.nightFactor, k),
+  };
+}
+
+function getVietnamHourDecimal() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Ho_Chi_Minh",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(new Date());
+    const h = Number(parts.find((p) => p.type === "hour")?.value ?? 9);
+    const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    return (h % 24) + m / 60;
+  } catch {
+    const now = new Date();
+    const utcHours = now.getUTCHours() + now.getUTCMinutes() / 60;
+    return (utcHours + 7) % 24;
+  }
+}
+
+function getVietnamMood() {
+  const hr = getVietnamHourDecimal();
+  // Smooth transitions across the 4 Vietnam daily moods:
+  // 04:45-05:30: Night -> Morning Mist
+  // 05:30-10:45: Morning Mist
+  // 10:45-11:30: Morning Mist -> Golden Afternoon
+  // 11:30-16:15: Golden Afternoon
+  // 16:15-17:00: Golden Afternoon -> Dusk
+  // 17:00-18:15: Dusk
+  // 18:15-19:00: Dusk -> Moonlit Fireflies
+  // 19:00-04:45: Moonlit Fireflies
+  if (hr >= 4.75 && hr < 5.5) return blendMoods(TIME_MOODS[3], TIME_MOODS[0], (hr - 4.75) / 0.75);
+  if (hr >= 5.5 && hr < 10.75) return TIME_MOODS[0];
+  if (hr >= 10.75 && hr < 11.5) return blendMoods(TIME_MOODS[0], TIME_MOODS[1], (hr - 10.75) / 0.75);
+  if (hr >= 11.5 && hr < 16.25) return TIME_MOODS[1];
+  if (hr >= 16.25 && hr < 17.0) return blendMoods(TIME_MOODS[1], TIME_MOODS[2], (hr - 16.25) / 0.75);
+  if (hr >= 17.0 && hr < 18.25) return TIME_MOODS[2];
+  if (hr >= 18.25 && hr < 19.0) return blendMoods(TIME_MOODS[2], TIME_MOODS[3], (hr - 18.25) / 0.75);
+  return TIME_MOODS[3];
+}
+
 function buildGrassIslandMesh(gl, isLowPower) {
   const mb = new ChunkedMeshBuilder();
-  const radialSteps = isLowPower ? 18 : 24;
-  const angularSteps = isLowPower ? 52 : 64;
-  const maxR = ISLAND_RADIUS;
+  const radialSteps = isLowPower ? 22 : 30;
+  const angularSteps = isLowPower ? 56 : 72;
+  const maxU = 1.12; // Slight submerged rim so waves never expose a gap at the shoreline
+
+  const sampleIslandAndBedY = (uVal, th) => {
+    if (uVal <= 1.0) {
+      return islandSurfaceY(uVal * ISLAND_RADIUS, th);
+    }
+    const s = clamp((uVal - 1.0) / (maxU - 1.0), 0, 1);
+    return -0.24 - 1.25 * Math.pow(s, 1.15);
+  };
 
   const ringIndices = [];
   for (let ri = 0; ri <= radialSteps; ri++) {
-    const r = (ri / radialSteps) * maxR;
+    const u = (ri / radialSteps) * maxU;
     const row = [];
     for (let ai = 0; ai <= angularSteps; ai++) {
       const th = (ai / angularSteps) * Math.PI * 2;
+      // Keep inner meadow (u <= 0.86, covering all 50 flower slots) exact to ISLAND_RADIUS,
+      // organically sculpt the shoreline rim, and slope the submerged lakebed outward!
+      const outerR = shoreRadiusMod(th);
+      const rExact = u * ISLAND_RADIUS;
+      const rOrganic = u * outerR;
+      const r = lerp(rExact, rOrganic, smoothstep(0.76, 1.0, Math.min(u, 1.0)));
+
       const x = Math.cos(th) * r;
       const z = Math.sin(th) * r;
-      const y = islandSurfaceY(r, th);
+      const y = sampleIslandAndBedY(u, th);
 
       const eps = 0.05;
-      const dr = 0.04;
-      const hR = islandSurfaceY(r + dr, th);
-      const hL = islandSurfaceY(Math.max(0, r - dr), th);
-      const hT1 = islandSurfaceY(r, th + eps);
-      const hT0 = islandSurfaceY(r, th - eps);
-      const dHdr = (hR - hL) / (r < dr ? dr : 2 * dr);
+      const du = 0.015;
+      const hR = sampleIslandAndBedY(u + du, th);
+      const hL = sampleIslandAndBedY(Math.max(0, u - du), th);
+      const hT1 = sampleIslandAndBedY(u, th + eps);
+      const hT0 = sampleIslandAndBedY(u, th - eps);
+      const dHdr = (hR - hL) / ((u < du ? du : 2 * du) * ISLAND_RADIUS);
       const dHdt = r > 0.05 ? (hT1 - hT0) / (2 * eps * r) : 0;
 
       const cosT = Math.cos(th);
@@ -363,27 +537,32 @@ function buildGrassIslandMesh(gl, isLowPower) {
         -(dHdr * sinT + dHdt * cosT),
       ]);
 
-      const soilBlend = 1.0 - smoothstep(0.25, 1.05, r);
-      const shoreBlend = smoothstep(4.65, maxR, r);
+      const soilBlend = 1.0 - smoothstep(0.32, 1.28, r);
+      const shoreBlend = smoothstep(0.8, 0.99, u);
+      const deepBedBlend = smoothstep(1.02, maxU, u);
       const patch =
         0.5 +
-        0.5 * Math.sin(x * 1.9 + z * 1.5) * Math.cos(z * 2.1 - x * 1.1);
-      const sunPatch = 0.5 + 0.5 * Math.sin(x * 0.85 - z * 1.05 + 0.7);
+        0.5 * Math.sin(x * 0.72 + z * 0.58) * Math.cos(z * 0.88 - x * 0.42);
 
-      // Fresh, lighter sunlit spring-meadow grass (xanh cốm tươi sáng)
-      let colR = lerp(0.34, 0.48, patch) + sunPatch * 0.05;
-      let colG = lerp(0.62, 0.76, patch) + sunPatch * 0.04;
-      let colB = lerp(0.24, 0.33, patch) + sunPatch * 0.02;
+      // Painterly sage-moss spring meadow (serene, natural, never plastic neon!)
+      let colR = lerp(0.30, 0.42, patch);
+      let colG = lerp(0.47, 0.58, patch);
+      let colB = lerp(0.24, 0.30, patch);
 
-      // Lighter warm loam soil right under the trunk collar
-      colR = lerp(colR, 0.46, soilBlend * 0.58);
-      colG = lerp(colG, 0.35, soilBlend * 0.58);
-      colB = lerp(colB, 0.24, soilBlend * 0.58);
+      // Warm loam soil around the peach tree root collar
+      colR = lerp(colR, 0.42, soilBlend * 0.65);
+      colG = lerp(colG, 0.34, soilBlend * 0.65);
+      colB = lerp(colB, 0.24, soilBlend * 0.65);
 
-      // Warm golden-sand shore sloping into shallow turquoise water (no gray)
-      colR = lerp(colR, 0.76, shoreBlend * 0.82);
-      colG = lerp(colG, 0.68, shoreBlend * 0.82);
-      colB = lerp(colB, 0.50, shoreBlend * 0.82);
+      // Warm river-sand & wet pebble bank sloping softly into the clear lake
+      colR = lerp(colR, 0.66, shoreBlend * 0.8);
+      colG = lerp(colG, 0.60, shoreBlend * 0.8);
+      colB = lerp(colB, 0.47, shoreBlend * 0.8);
+
+      // Submerged lakebed fading naturally from sandy silt into deep mossy lake floor
+      colR = lerp(colR, 0.16, deepBedBlend * 0.82);
+      colG = lerp(colG, 0.26, deepBedBlend * 0.82);
+      colB = lerp(colB, 0.25, deepBedBlend * 0.82);
 
       row.push(mb.addVertex(x, y, z, n[0], n[1], n[2], colR, colG, colB, 0.0));
     }
@@ -401,40 +580,56 @@ function buildGrassIslandMesh(gl, isLowPower) {
     }
   }
 
-  // Smooth natural stones & river pebbles along the shore and root collar
+  return mb.upload(gl);
+}
+
+const SHORE_STONE_SPECS = [
+  { a: 0.45, u: 0.92, s: 1.55 },
+  { a: 0.53, u: 0.95, s: 0.95 },
+  { a: 1.95, u: 0.91, s: 1.42 },
+  { a: 2.04, u: 0.94, s: 0.86 },
+  { a: 3.35, u: 0.93, s: 1.72 },
+  { a: 3.46, u: 0.90, s: 1.05 },
+  { a: 5.05, u: 0.92, s: 1.38 },
+  { a: 1.15, u: 0.19, s: 0.85 },
+  { a: 4.12, u: 0.18, s: 0.92 },
+];
+
+function buildMossyStonesMesh(gl) {
+  const mb = new ChunkedMeshBuilder();
   const rand = mulberry32(9012);
-  const stoneSpecs = [
-    { a: 0.9, r: 0.92, s: 1.1 },
-    { a: 2.3, r: 1.05, s: 0.95 },
-    { a: 4.1, r: 0.88, s: 1.05 },
-    { a: 0.3, r: 4.78, s: 1.45 },
-    { a: 1.85, r: 4.84, s: 1.3 },
-    { a: 3.4, r: 4.82, s: 1.6 },
-    { a: 5.1, r: 4.9, s: 1.25 },
-  ];
+  const stoneSpecs = SHORE_STONE_SPECS;
+
   for (let s = 0; s < stoneSpecs.length; s++) {
     const sp = stoneSpecs[s];
-    const cx = Math.cos(sp.a) * sp.r;
-    const cz = Math.sin(sp.a) * sp.r;
-    const cy = islandSurfaceY(sp.r, sp.a) - 0.015;
-    const rx = (0.11 + rand() * 0.09) * sp.s;
-    const ry = (0.05 + rand() * 0.04) * sp.s;
-    const rz = (0.09 + rand() * 0.09) * sp.s;
+    const maxR = lerp(ISLAND_RADIUS, shoreRadiusMod(sp.a), smoothstep(0.76, 1.0, sp.u));
+    const rr = sp.u * maxR;
+    const cx = Math.cos(sp.a) * rr;
+    const cz = Math.sin(sp.a) * rr;
+    const cy = islandSurfaceY(sp.u * ISLAND_RADIUS, sp.a) - 0.045;
+    const rx = (0.21 + rand() * 0.12) * sp.s;
+    const ry = (0.09 + rand() * 0.06) * sp.s;
+    const rz = (0.18 + rand() * 0.12) * sp.s;
     const rot = rand() * Math.PI * 2;
-    const tone = 0.56 + rand() * 0.14;
+    const seedA = rand() * 6.28;
+    const tone = 0.44 + rand() * 0.09;
 
-    mb.ensureCapacity(64);
-    const latS = 4;
-    const lonS = 7;
+    mb.ensureCapacity(120);
+    const latS = 7;
+    const lonS = 13;
     const stGrid = [];
     for (let i = 0; i <= latS; i++) {
       const v = (i / latS) * Math.PI;
       const row = [];
       for (let j = 0; j <= lonS; j++) {
         const u = (j / lonS) * Math.PI * 2;
-        const lx = Math.sin(v) * Math.cos(u) * rx;
-        const ly = Math.cos(v) * ry;
-        const lz = Math.sin(v) * Math.sin(u) * rz;
+        const crag =
+          1.0 +
+          0.18 * Math.sin(u * 3.0 + seedA) * Math.sin(v * 2.0) +
+          0.1 * Math.cos(u * 5.0 - v * 3.0);
+        const lx = Math.sin(v) * Math.cos(u) * rx * crag;
+        const ly = Math.cos(v) * ry * (v < 1.5 ? 0.9 : 1.05);
+        const lz = Math.sin(v) * Math.sin(u) * rz * crag;
         const px = cx + lx * Math.cos(rot) - lz * Math.sin(rot);
         const pz = cz + lx * Math.sin(rot) + lz * Math.cos(rot);
         const py = cy + ly;
@@ -444,7 +639,7 @@ function buildGrassIslandMesh(gl, isLowPower) {
           (lx * Math.sin(rot) + lz * Math.cos(rot)) / rz,
         ]);
         row.push(
-          mb.addVertex(px, py, pz, n[0], n[1], n[2], tone * 1.06, tone * 0.96, tone * 0.78, 0.0)
+          mb.addVertex(px, py, pz, n[0], n[1], n[2], tone, tone * 0.98, tone * 0.92, 0.0)
         );
       }
       stGrid.push(row);
@@ -464,41 +659,176 @@ function buildGrassIslandMesh(gl, isLowPower) {
   return mb.upload(gl);
 }
 
-function buildDistantHorizonAndIsletsMesh(gl) {
+function buildGrassTuftsMesh(gl, isLowPower) {
+  const mb = new ChunkedMeshBuilder();
+  const rand = mulberry32(202612);
+  const targetTufts = isLowPower ? 120 : 210;
+
+  const addBlade = (bx, bz, by, h, w, yaw, lean, cr, cg, cb) => {
+    mb.ensureCapacity(6);
+    const c = Math.cos(yaw);
+    const s = Math.sin(yaw);
+    const dx = c * w;
+    const dz = s * w;
+    const lx = -s * lean;
+    const lz = c * lean;
+    const v0 = mb.addVertex(bx - dx, by, bz - dz, -s, 0.4, c, cr * 0.72, cg * 0.78, cb * 0.72, 0.0);
+    const v1 = mb.addVertex(bx + dx, by, bz + dz, -s, 0.4, c, cr * 0.72, cg * 0.78, cb * 0.72, 0.0);
+    const v2 = mb.addVertex(bx - dx * 0.45 + lx * 0.45, by + h * 0.52, bz - dz * 0.45 + lz * 0.45, -s, 0.7, c, cr * 0.95, cg * 0.96, cb * 0.92, 0.38);
+    const v3i = mb.addVertex(bx + dx * 0.45 + lx * 0.45, by + h * 0.52, bz + dz * 0.45 + lz * 0.45, -s, 0.7, c, cr * 0.95, cg * 0.96, cb * 0.92, 0.38);
+    const v4 = mb.addVertex(bx + lx, by + h, bz + lz, -s, 0.9, c, cr * 1.12, cg * 1.12, cb * 1.02, 1.0);
+    mb.addTri(v0, v1, v3i);
+    mb.addTri(v0, v3i, v2);
+    mb.addTri(v2, v3i, v4);
+  };
+
+  // Helper: check safe clearance from tree trunk, shoreline edge, and ALL 50 visitor flower slots
+  const isClearOfFlowers = (x, z) => {
+    const r = Math.hypot(x, z);
+    if (r < 0.52) return false;
+    const th = Math.atan2(z, x);
+    const edgeR = lerp(ISLAND_RADIUS, shoreRadiusMod(th), smoothstep(0.76, 1.0, clamp(r / ISLAND_RADIUS, 0, 1)));
+    if (r > edgeR * 0.93) return false;
+
+    const minFlowerClearanceSq = 0.48 * 0.48;
+    for (let i = 0; i < FLOWER_SLOTS_50.length; i++) {
+      const slot = FLOWER_SLOTS_50[i];
+      const dx = x - slot.x;
+      const dz = z - slot.z;
+      if (dx * dx + dz * dz < minFlowerClearanceSq) return false;
+    }
+    for (let s = 0; s < SHORE_STONE_SPECS.length; s++) {
+      const sp = SHORE_STONE_SPECS[s];
+      const sMaxR = lerp(ISLAND_RADIUS, shoreRadiusMod(sp.a), smoothstep(0.76, 1.0, sp.u));
+      const sx = Math.cos(sp.a) * sp.u * sMaxR;
+      const sz = Math.sin(sp.a) * sp.u * sMaxR;
+      const sClear = 0.28 * sp.s;
+      const dx = x - sx;
+      const dz = z - sz;
+      if (dx * dx + dz * dz < sClear * sClear) return false;
+    }
+    return true;
+  };
+
+  // Build ~24 organic wild-grass drift centers across the entire meadow (no artificial concentric rings!)
+  const patchCenters = [];
+  for (let p = 0; p < 24; p++) {
+    const th = rand() * Math.PI * 2;
+    const r = 0.75 + Math.sqrt(rand()) * 4.15;
+    patchCenters.push({
+      x: Math.cos(th) * r,
+      z: Math.sin(th) * r,
+      spread: 0.45 + rand() * 0.75,
+    });
+  }
+
+  let placed = 0;
+  let attempts = 0;
+  const maxAttempts = targetTufts * 10;
+
+  while (placed < targetTufts && attempts < maxAttempts) {
+    attempts++;
+    let cx;
+    let cz;
+
+    // 72% grow in natural irregular patches across the meadow, 28% scatter freely across the lawn
+    if (rand() < 0.72) {
+      const pc = patchCenters[Math.floor(rand() * patchCenters.length)];
+      const a = rand() * Math.PI * 2;
+      const d = Math.pow(rand(), 0.7) * pc.spread;
+      cx = pc.x + Math.cos(a) * d;
+      cz = pc.z + Math.sin(a) * d;
+    } else {
+      const th = rand() * Math.PI * 2;
+      const r = 0.58 + Math.sqrt(rand()) * 4.35;
+      cx = Math.cos(th) * r;
+      cz = Math.sin(th) * r;
+    }
+
+    if (!isClearOfFlowers(cx, cz)) continue;
+
+    const r = Math.hypot(cx, cz);
+    const th = Math.atan2(cz, cx);
+    const shoreFactor = smoothstep(3.6, 4.9, r);
+    const baseY = islandSurfaceY(Math.min(r, ISLAND_RADIUS * 0.96), th) - 0.02;
+
+    const blades = 2 + Math.floor(rand() * (shoreFactor > 0.5 ? 5 : 4));
+    const tint = rand();
+    const cr = lerp(0.30, 0.45, tint);
+    const cg = lerp(0.47, 0.61, tint);
+    const cb = lerp(0.23, 0.31, tint);
+
+    for (let b = 0; b < blades; b++) {
+      const ox = (rand() - 0.5) * 0.22;
+      const oz = (rand() - 0.5) * 0.22;
+      const bx = cx + ox;
+      const bz = cz + oz;
+      // Shorter soft meadow grass across the middle lawn so visitor flowers stand clearly above it;
+      // gently taller graceful grass near the shoreline and stones
+      const minH = lerp(0.12, 0.22, shoreFactor);
+      const maxAdd = lerp(0.12, 0.20, shoreFactor);
+      const h = minH + rand() * maxAdd;
+      addBlade(
+        bx,
+        bz,
+        baseY,
+        h,
+        0.018 + rand() * 0.011,
+        rand() * Math.PI * 2,
+        0.045 + rand() * 0.085,
+        cr,
+        cg,
+        cb
+      );
+    }
+
+    placed++;
+  }
+
+  return mb.upload(gl);
+}
+
+function buildDistantHorizonAndIsletsMesh(gl, isLowPower) {
   const mb = new ChunkedMeshBuilder();
 
-  // 3 True-3D lush green & jade-teal mountain ranges on the 360° horizon (NO gray slabs!)
-  const rings = [
-    { radius: 27.0, baseH: 1.35, amp1: 1.45, amp2: 0.75, phase: 0.4, colBase: [0.18, 0.45, 0.27], colPeak: [0.42, 0.68, 0.34] },
-    { radius: 35.5, baseH: 2.35, amp1: 2.05, amp2: 1.05, phase: 2.0, colBase: [0.17, 0.46, 0.45], colPeak: [0.44, 0.69, 0.50] },
-    { radius: 44.5, baseH: 3.50, amp1: 2.65, amp2: 1.25, phase: 3.7, colBase: [0.22, 0.50, 0.64], colPeak: [0.64, 0.77, 0.68] },
+  // 3 Asymmetric Vietnamese Karst mountain ranges (Tràng An / Ba Bể misty silhouette, open lake vistas!)
+  const layers = [
+    { radius: 31.0, baseH: 0.4, maxH: 4.8, phase: 0.7, layerId: 0.0 },
+    { radius: 43.0, baseH: 0.8, maxH: 7.4, phase: 2.4, layerId: 0.5 },
+    { radius: 56.0, baseH: 1.4, maxH: 10.2, phase: 4.1, layerId: 1.0 },
   ];
-  const segs = 72;
+  const segs = isLowPower ? 64 : 96;
 
-  for (let ri = 0; ri < rings.length; ri++) {
-    const rg = rings[ri];
+  for (let ri = 0; ri < layers.length; ri++) {
+    const ly = layers[ri];
     mb.ensureCapacity((segs + 1) * 3);
     const botRow = [];
     const midRow = [];
     const topRow = [];
     for (let i = 0; i <= segs; i++) {
       const th = (i / segs) * Math.PI * 2;
-      const x = Math.cos(th) * rg.radius;
-      const z = Math.sin(th) * rg.radius;
-      const h =
-        rg.baseH +
-        rg.amp1 * (0.5 + 0.5 * Math.sin(th * 4.0 + rg.phase)) +
-        rg.amp2 * (0.5 + 0.5 * Math.cos(th * 9.0 - rg.phase * 1.7));
+      const vista = smoothstep(
+        -0.25,
+        0.65,
+        Math.sin(th * 2.0 + ly.phase) * 0.6 + Math.cos(th * 3.0 - ly.phase) * 0.4
+      );
+      const k1 = Math.pow(1.0 - Math.abs(Math.sin(th * 5.0 + ly.phase * 1.3)), 1.45);
+      const k2 = Math.pow(1.0 - Math.abs(Math.cos(th * 9.0 - ly.phase * 0.8)), 1.6) * 0.55;
+      const k3 = 0.5 + 0.5 * Math.sin(th * 14.0 + ly.phase * 2.1);
+      const h = Math.max(
+        0.05,
+        ly.baseH * vista + (k1 * 0.62 + k2 * 0.28 + k3 * 0.1) * ly.maxH * (0.18 + 0.82 * vista)
+      );
+
+      const x = Math.cos(th) * ly.radius;
+      const z = Math.sin(th) * ly.radius;
       const nx = -Math.cos(th);
       const nz = -Math.sin(th);
-      const midC = [
-        lerp(rg.colBase[0], rg.colPeak[0], 0.52),
-        lerp(rg.colBase[1], rg.colPeak[1], 0.52),
-        lerp(rg.colBase[2], rg.colPeak[2], 0.52),
-      ];
-      botRow.push(mb.addVertex(x, -0.26, z, nx, 0.35, nz, rg.colBase[0], rg.colBase[1], rg.colBase[2], 0.0));
-      midRow.push(mb.addVertex(x * 0.97, h * 0.48, z * 0.97, nx, 0.48, nz, midC[0], midC[1], midC[2], 0.0));
-      topRow.push(mb.addVertex(x, h, z, nx, 0.60, nz, rg.colPeak[0], rg.colPeak[1], rg.colPeak[2], 0.0));
+
+      // Encode layerId in r and normalized height in g for dynamic time-of-day shading
+      botRow.push(mb.addVertex(x, -0.45, z, nx, 0.25, nz, ly.layerId, 0.0, 0.0, 0.0));
+      midRow.push(mb.addVertex(x * 0.96, h * 0.52, z * 0.96, nx, 0.45, nz, ly.layerId, 0.5, 0.0, 0.0));
+      topRow.push(mb.addVertex(x, h, z, nx, 0.68, nz, ly.layerId, 1.0, 0.0, 0.0));
     }
     for (let i = 0; i < segs; i++) {
       mb.addTri(botRow[i], botRow[i + 1], midRow[i + 1]);
@@ -508,53 +838,13 @@ function buildDistantHorizonAndIsletsMesh(gl) {
     }
   }
 
-  // 4 Small mossy spring islets floating peacefully in the distant lake
-  const islets = [
-    { a: 0.85, d: 13.5, rx: 1.5, ry: 0.55, rz: 1.1 },
-    { a: 2.45, d: 16.0, rx: 1.9, ry: 0.65, rz: 1.3 },
-    { a: 4.05, d: 14.5, rx: 1.4, ry: 0.5, rz: 1.0 },
-    { a: 5.35, d: 18.0, rx: 2.2, ry: 0.72, rz: 1.4 },
-  ];
-  for (let k = 0; k < islets.length; k++) {
-    const isl = islets[k];
-    const cx = Math.cos(isl.a) * isl.d;
-    const cz = Math.sin(isl.a) * isl.d;
-    mb.ensureCapacity(64);
-    const latS = 4;
-    const lonS = 8;
-    const grid = [];
-    for (let i = 0; i <= latS; i++) {
-      const v = (i / latS) * (Math.PI * 0.55);
-      const row = [];
-      for (let j = 0; j <= lonS; j++) {
-        const u = (j / lonS) * Math.PI * 2;
-        const lx = Math.sin(v) * Math.cos(u) * isl.rx;
-        const ly = Math.cos(v) * isl.ry - 0.18;
-        const lz = Math.sin(v) * Math.sin(u) * isl.rz;
-        const n = v3.norm([lx / isl.rx, Math.max(0.2, ly + 0.18) / isl.ry, lz / isl.rz]);
-        const isTop = v < 0.7;
-        const cr = isTop ? 0.36 : 0.64;
-        const cg = isTop ? 0.65 : 0.56;
-        const cb = isTop ? 0.27 : 0.40;
-        row.push(mb.addVertex(cx + lx, ly, cz + lz, n[0], n[1], n[2], cr, cg, cb, 0.0));
-      }
-      grid.push(row);
-    }
-    for (let i = 0; i < latS; i++) {
-      for (let j = 0; j < lonS; j++) {
-        mb.addTri(grid[i][j], grid[i + 1][j + 1], grid[i + 1][j]);
-        mb.addTri(grid[i][j], grid[i][j + 1], grid[i + 1][j + 1]);
-      }
-    }
-  }
-
   return mb.upload(gl);
 }
 
 function buildLakeWaterMesh(gl) {
   const mb = new ChunkedMeshBuilder();
-  const rings = [4.3, 5.15, 5.85, 7.2, 9.8, 14.0, 20.0, 30.0, 46.0];
-  const segs = 64;
+  const rings = [4.35, 4.95, 5.35, 5.85, 6.6, 8.2, 11.5, 17.5, 27.0, 42.0, 66.0];
+  const segs = 76;
   const rows = [];
 
   for (let ri = 0; ri < rings.length; ri++) {
@@ -1448,46 +1738,156 @@ export default function PeachTreeScene3D({
       return prog;
     }
 
-    // 1. Seamless Atmospheric Spring Sky Shader (NO 2D horizon stripe!)
+    const GLSL_NOISE = `
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+      // 2D Simplex Noise (Ian McEwan / Ashima) — triangular lattice, zero square-grid artifacts!
+      vec3 permute(vec3 x) {
+        return mod(((x * 34.0) + 1.0) * x, 289.0);
+      }
+      float snoise(vec2 v) {
+        const vec4 C = vec4(
+          0.211324865405187,
+          0.366025403784439,
+          -0.577350269189622,
+          0.024390243902439
+        );
+        vec2 i = floor(v + dot(v, C.yy));
+        vec2 x0 = v - i + dot(i, C.xx);
+        vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+        vec4 x12 = x0.xyxy + C.xxzz;
+        x12.xy -= i1;
+        i = mod(i, 289.0);
+        vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0)) + i.x + vec3(0.0, i1.x, 1.0));
+        vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+        m = m * m;
+        m = m * m;
+        vec3 x = 2.0 * fract(p * C.www) - 1.0;
+        vec3 h = abs(x) - 0.5;
+        vec3 ox = floor(x + 0.5);
+        vec3 a0 = x - ox;
+        m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+        vec3 g;
+        g.x = a0.x * x0.x + h.x * x0.y;
+        g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+        return 130.0 * dot(m, g);
+      }
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float amp = 0.5;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 4; i++) {
+          v += amp * (snoise(p) * 0.5 + 0.5);
+          p = rot * p * 2.02 + vec2(17.1, 31.7);
+          amp *= 0.5;
+        }
+        return v;
+      }
+      vec3 filmic(vec3 x) {
+        x = max(vec3(0.0), x);
+        return (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      }
+    `;
+
+    // 1. True-3D Atmospheric Sky Shader (4 Vietnam Time-of-Day Moods + Painterly FBM Clouds)
     const skyProg = createProgram(
       `
+      precision mediump float;
       attribute vec2 aPos;
-      varying vec2 vUv;
+      varying vec2 vNdc;
       void main() {
-        vUv = aPos * 0.5 + 0.5;
+        vNdc = aPos;
         gl_Position = vec4(aPos, 0.999, 1.0);
       }
       `,
       `
       precision mediump float;
-      varying vec2 vUv;
-      uniform float uCamAzimuth;
-      uniform float uCamElevation;
+      varying vec2 vNdc;
+      uniform vec3 uCamRight;
+      uniform vec3 uCamUp;
+      uniform vec3 uCamFwd;
+      uniform float uTanFov;
+      uniform float uAspect;
       uniform float uTime;
 
+      uniform vec3 uSkyZenith;
+      uniform vec3 uSkyMid;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uFogColor;
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uCloudLight;
+      uniform vec3 uCloudShade;
+      uniform float uNightFactor;
+
+      ${GLSL_NOISE}
+
+      // Jittered circular pinpoint starfield on spherical sky coords (zero squares/grid!)
+      vec3 starLayer(vec2 sphUv, float scale, float densityCut, float starRad, float t) {
+        vec2 g = sphUv * scale;
+        vec2 id = floor(g);
+        vec2 f = fract(g) - 0.5;
+        float n = hash21(id);
+        if (n < densityCut) return vec3(0.0);
+        vec2 jitter = (vec2(hash21(id + 13.7), hash21(id + 29.3)) - 0.5) * 0.72;
+        float d = length(f - jitter);
+        float core = smoothstep(starRad, 0.0, d);
+        float twinkle = 0.72 + 0.28 * sin(t * (1.4 + n * 2.6) + n * 62.8);
+        vec3 tint = mix(vec3(1.0, 0.94, 0.84), vec3(0.82, 0.90, 1.0), hash21(id + 7.1));
+        return tint * core * core * twinkle;
+      }
+
       void main() {
-        float pitchShift = clamp(uCamElevation * 0.16, -0.06, 0.20);
-        vec3 horizon = vec3(0.98, 0.85, 0.70); // Nắng sớm vàng đào ấm áp (không trắng/xám)
-        vec3 lowSky  = vec3(0.58, 0.84, 0.95); // Xanh ngọc trời xuân trong trẻo
-        vec3 zenith  = vec3(0.24, 0.56, 0.88); // Xanh lam bầu trời cao
+        vec3 rd = normalize(
+          uCamFwd +
+          uCamRight * (vNdc.x * uAspect * uTanFov) +
+          uCamUp * (vNdc.y * uTanFov)
+        );
+        float h = clamp(rd.y, -0.2, 1.0);
 
-        vec3 col = mix(horizon, lowSky, smoothstep(0.04 - pitchShift, 0.42, vUv.y));
-        col = mix(col, zenith, smoothstep(0.38, 0.98, vUv.y));
+        vec3 col = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.28, max(0.0, h)));
+        col = mix(col, uSkyZenith, smoothstep(0.24, 0.85, max(0.0, h)));
 
-        // Soft sunlit spring sky clouds
-        float cloudX = vUv.x + uCamAzimuth * 0.18 + uTime * 0.004;
-        float c1 = sin(cloudX * 7.0) * cos(vUv.y * 10.0 - 2.0);
-        float c2 = sin(cloudX * 13.0 + 1.4) * sin(vUv.y * 14.0);
-        float cloud = smoothstep(0.35, 0.9, c1 * 0.6 + c2 * 0.4) * smoothstep(0.28, 0.72, vUv.y) * (1.0 - smoothstep(0.75, 0.98, vUv.y));
-        col = mix(col, vec3(1.0, 0.96, 0.90), cloud * 0.32);
+        // Horizon mist veil matching 3D lake & karst mountains
+        float horBand = exp(-abs(h) * 9.5);
+        col = mix(col, uFogColor, horBand * 0.52);
 
-        // Warm morning sun glow rotating around 360°
-        float sunX = fract(0.72 - uCamAzimuth * 0.159155);
-        float dSun = distance(vUv, vec2(sunX, clamp(0.74 - pitchShift * 0.4, 0.38, 0.88)));
-        float sunGlow = pow(max(0.0, 1.0 - dSun * 1.15), 2.2);
-        col += vec3(0.18, 0.11, 0.04) * sunGlow;
+        // Sun / Moon disk & soft Mie scattering halo
+        float sunDot = max(dot(rd, normalize(uSunDir)), 0.0001);
+        float halo = pow(sunDot, 5.0) * 0.24 + pow(sunDot, 28.0) * 0.28;
+        float disk = smoothstep(0.9986, 0.9994, sunDot);
+        col += uSunColor * (halo * (1.0 - uNightFactor * 0.45) + disk * (0.85 + uNightFactor * 0.35));
 
-        gl_FragColor = vec4(col, 1.0);
+        // Soft painterly Simplex FBM clouds drifting slowly
+        float cloudMask = 0.0;
+        if (h > 0.02) {
+          vec2 cloudUv = rd.xz / (h + 0.28) * 0.85 + vec2(uTime * 0.006, -uTime * 0.003);
+          float c = fbm(cloudUv * 1.15);
+          float cDetail = fbm(cloudUv * 2.4 + vec2(3.2, -1.7));
+          float cloudDensity = smoothstep(0.49, 0.78, c * 0.72 + cDetail * 0.28);
+          float fadeHor = smoothstep(0.03, 0.24, h) * (1.0 - smoothstep(0.65, 0.96, h));
+          float litCloud = smoothstep(0.35, 0.75, cDetail) * 0.5 + pow(sunDot, 3.0) * 0.5;
+          vec3 cCol = mix(uCloudShade, uCloudLight, clamp(litCloud, 0.0, 1.0));
+          cloudMask = cloudDensity * fadeHor;
+          col = mix(col, cCol, cloudMask * (0.64 - uNightFactor * 0.34));
+        }
+
+        // Delicate circular night stars (occluded naturally behind clouds, zero squares!)
+        if (uNightFactor > 0.08 && h > 0.06) {
+          vec2 sph = vec2(atan(rd.z, rd.x) * 0.31831, asin(clamp(rd.y, -1.0, 1.0)) * 0.63662);
+          float horFade = smoothstep(0.06, 0.30, h) * (1.0 - smoothstep(0.86, 0.99, h));
+          vec3 st = starLayer(sph, 46.0, 0.86, 0.085, uTime) * 0.90
+                  + starLayer(sph + vec2(0.37, 0.19), 84.0, 0.89, 0.075, uTime) * 0.55;
+          col += st * horFade * uNightFactor * (1.0 - cloudMask * 0.82);
+        }
+
+        float vig = 1.0 - dot(vNdc, vNdc) * 0.07;
+        col *= clamp(vig, 0.90, 1.0);
+
+        gl_FragColor = vec4(filmic(col * 1.08), 1.0);
       }
       `
     );
@@ -1502,14 +1902,27 @@ export default function PeachTreeScene3D({
 
     const skyLoc = {
       aPos: gl.getAttribLocation(skyProg, "aPos"),
-      uCamAzimuth: gl.getUniformLocation(skyProg, "uCamAzimuth"),
-      uCamElevation: gl.getUniformLocation(skyProg, "uCamElevation"),
+      uCamRight: gl.getUniformLocation(skyProg, "uCamRight"),
+      uCamUp: gl.getUniformLocation(skyProg, "uCamUp"),
+      uCamFwd: gl.getUniformLocation(skyProg, "uCamFwd"),
+      uTanFov: gl.getUniformLocation(skyProg, "uTanFov"),
+      uAspect: gl.getUniformLocation(skyProg, "uAspect"),
       uTime: gl.getUniformLocation(skyProg, "uTime"),
+      uSkyZenith: gl.getUniformLocation(skyProg, "uSkyZenith"),
+      uSkyMid: gl.getUniformLocation(skyProg, "uSkyMid"),
+      uSkyHorizon: gl.getUniformLocation(skyProg, "uSkyHorizon"),
+      uFogColor: gl.getUniformLocation(skyProg, "uFogColor"),
+      uSunDir: gl.getUniformLocation(skyProg, "uSunDir"),
+      uSunColor: gl.getUniformLocation(skyProg, "uSunColor"),
+      uCloudLight: gl.getUniformLocation(skyProg, "uCloudLight"),
+      uCloudShade: gl.getUniformLocation(skyProg, "uCloudShade"),
+      uNightFactor: gl.getUniformLocation(skyProg, "uNightFactor"),
     };
 
-    // 2. Unified World, Lake Water, Tree & Saturated Botanical Foliage Shader
+    // 2. Unified World Shader (Mirror Lake, Karst Mist, Painterly Island, Grass, Stones, Tree & Flowers)
     const sceneProg = createProgram(
       `
+      precision mediump float;
       attribute vec3 aPos;
       attribute vec3 aNormal;
       attribute vec3 aColor;
@@ -1521,21 +1934,43 @@ export default function PeachTreeScene3D({
       uniform float uWaterPulse;
       uniform float uSpinBend;
       uniform float uWindGust;
+      uniform float uMaterialMode;
 
       varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vColor;
+      varying float vWeight;
 
       void main() {
         vec3 p = aPos;
         vec3 n = normalize(aNormal);
 
-        float breeze = sin(uTime * 1.45 + p.x * 1.7 + p.z * 1.3 + p.y * 0.8) * 0.042;
-        float gust   = cos(uTime * 0.85 + p.x * 0.7 - p.z * 0.9) * 0.022;
-        p.x += (breeze + gust) * aWeight;
-        p.z += (breeze * 0.65 - gust * 0.5) * aWeight;
+        // Mode 3: Directional wind-driven lake swell (3 asymmetric waves, zero concentric rings!)
+        if (uMaterialMode > 2.5 && uMaterialMode < 3.5) {
+          float rW = length(p.xz);
+          float w1 = sin(dot(p.xz, vec2(0.52, 0.28)) - uTime * 1.45) * 0.028;
+          float w2 = sin(dot(p.xz, vec2(-0.34, 0.66)) - uTime * 1.08 + 1.4) * 0.018;
+          float w3 = cos(dot(p.xz, vec2(0.84, -0.46)) + uTime * 1.75) * 0.011;
+          float fadeFar = 1.0 - smoothstep(26.0, 58.0, rW);
+          p.y += (w1 + w2 + w3) * fadeFar;
+        } else if (uMaterialMode > 4.5 && uMaterialMode < 5.5) {
+          // Mode 5: Traveling directional wind wave sweeping naturally across 3D grass blades
+          float bend = aWeight * aWeight;
+          float windWave = sin(dot(p.xz, vec2(0.58, 0.36)) - uTime * 2.15);
+          float gustEnv = 0.65 + 0.45 * sin(uTime * 0.68 + dot(p.xz, vec2(0.22, -0.26)));
+          float flutter = sin(uTime * 4.2 + p.x * 5.1 + p.z * 4.6) * 0.024;
+          float push = (windWave * 0.145 * gustEnv + 0.045 + flutter) * (1.0 + uWindGust * 0.85);
+          p.x += push * 0.86 * bend;
+          p.z += push * 0.52 * bend;
+          p.y -= abs(push) * 0.28 * bend;
+        } else {
+          float breeze = sin(uTime * 1.45 + p.x * 1.7 + p.z * 1.3 + p.y * 0.8) * 0.042;
+          float gust   = cos(uTime * 0.85 + p.x * 0.7 - p.z * 0.9) * 0.022;
+          p.x += (breeze + gust) * aWeight;
+          p.z += (breeze * 0.65 - gust * 0.5) * aWeight;
+        }
 
-        if (aWeight > 0.001) {
+        if (aWeight > 0.001 && (uMaterialMode < 4.5 || uMaterialMode > 5.5)) {
           float heightFactor = 0.4 + 0.6 * smoothstep(0.15, 2.8, max(0.0, p.y));
           float twist = uSpinBend * aWeight * heightFactor;
           float ct = cos(twist);
@@ -1561,6 +1996,7 @@ export default function PeachTreeScene3D({
         vWorldPos = p;
         vNormal = normalize(n);
         vColor = aColor;
+        vWeight = aWeight;
         gl_Position = uMVP * vec4(p, 1.0);
       }
       `,
@@ -1569,100 +2005,183 @@ export default function PeachTreeScene3D({
       varying vec3 vWorldPos;
       varying vec3 vNormal;
       varying vec3 vColor;
+      varying float vWeight;
 
       uniform vec3 uCamPos;
       uniform float uFragTime;
-      uniform float uIsFoliage;
-      uniform float uIsIsland;
-      uniform float uIsWater;
+      uniform float uMaterialMode;
       uniform float uShadowRadius;
       uniform float uShadowStrength;
       uniform float uWaterShimmer;
 
+      uniform vec3 uSunDir;
+      uniform vec3 uSunColor;
+      uniform vec3 uSkyZenith;
+      uniform vec3 uSkyMid;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uFogColor;
+      uniform vec3 uAmbientSky;
+      uniform vec3 uAmbientGnd;
+      uniform vec3 uWaterShallow;
+      uniform vec3 uWaterDeep;
+      uniform vec3 uMtnNear;
+      uniform vec3 uMtnMid;
+      uniform vec3 uMtnFar;
+      uniform float uSunIntensity;
+      uniform float uFogDensity;
+      uniform float uNightFactor;
+
+      ${GLSL_NOISE}
+
+      float shoreR(float th) {
+        return 5.35
+          + 0.26 * sin(th * 2.0 + 0.6)
+          + 0.16 * cos(th * 3.0 - 0.9)
+          + 0.09 * sin(th * 5.0 + 1.8);
+      }
+
+      vec3 sampleSky(vec3 rd, vec3 L) {
+        float h = max(0.0, rd.y);
+        vec3 col = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.30, h));
+        col = mix(col, uSkyZenith, smoothstep(0.26, 0.85, h));
+        float sd = max(dot(rd, L), 0.0001);
+        col += uSunColor * (pow(sd, 6.0) * 0.22 + pow(sd, 36.0) * 0.45);
+        return col;
+      }
+
       void main() {
-        if (uIsWater > 0.5) {
+        vec3 L = normalize(uSunDir);
+        vec3 V = normalize(uCamPos - vWorldPos);
+        vec3 N = normalize(vNormal);
+        float camDist = length(uCamPos - vWorldPos);
+        float fogDist = max(0.0001, camDist - 6.0) * uFogDensity;
+        float expFog = 1.0 - exp(-pow(fogDist, 1.45));
+
+        // Mode 3: Natural Wind-Rippled Lake with True Depth-Intersection Shoreline (Zero Sine Rings!)
+        if (uMaterialMode > 2.5 && uMaterialMode < 3.5) {
           float r = length(vWorldPos.xz);
-          float theta = atan(vWorldPos.z, vWorldPos.x);
-          vec3 V = normalize(uCamPos - vWorldPos);
-          vec3 L = normalize(vec3(0.58, 0.76, 0.38));
+          float th = atan(vWorldPos.z, vWorldPos.x);
+          float maxR = shoreR(th);
+          float sDist = r - maxR;
 
-          // 4-octave directional water wave normals for realistic lake ripples
-          float p1 = vWorldPos.x * 2.3 + vWorldPos.z * 1.6 + uFragTime * 1.45;
-          float p2 = vWorldPos.x * -1.8 + vWorldPos.z * 2.5 - uFragTime * 1.15;
-          float p3 = vWorldPos.x * 4.7 - vWorldPos.z * 3.9 + uFragTime * 2.10;
-          float p4 = r * 5.2 - uFragTime * 1.85;
-          float dHx = cos(p1) * 0.032 - cos(p2) * 0.026 + cos(p3) * 0.014 + (vWorldPos.x / max(r, 0.1)) * cos(p4) * 0.018;
-          float dHz = cos(p1) * 0.022 + cos(p2) * 0.030 - cos(p3) * 0.012 + (vWorldPos.z / max(r, 0.1)) * cos(p4) * 0.018;
-          vec3 Nw = normalize(vec3(-dHx, 1.0, -dHz));
+          // Approximate island + extended submerged lakebed height for deep Beer-Lambert water clarity
+          float uNorm = clamp(r / maxR, 0.0, 1.65);
+          float approxGroundY = uNorm <= 1.0
+            ? (0.30 * cos(uNorm * 1.5708) - 0.24 * smoothstep(0.79, 1.0, uNorm))
+            : (-0.24 - 1.25 * pow(clamp((uNorm - 1.0) / 0.55, 0.0001, 1.0), 1.15));
+          float waterDepth = max(0.0, vWorldPos.y - approxGroundY);
 
-          // Depth-based water absorption: warm sandy shallows -> crystal turquoise -> rich sapphire lake
-          vec3 sandShelf  = vec3(0.50, 0.78, 0.66);
-          vec3 shallowCol = vec3(0.12, 0.64, 0.68);
-          vec3 midLakeCol = vec3(0.09, 0.47, 0.68);
-          vec3 deepCol    = vec3(0.08, 0.36, 0.58);
+          // Organic Simplex FBM wave normals drifting with the wind (zero concentric patterns)
+          vec2 wp1 = vWorldPos.xz * 0.42 + vec2(uFragTime * 0.19, -uFragTime * 0.11);
+          vec2 wp2 = vWorldPos.xz * 0.95 + vec2(-uFragTime * 0.14, uFragTime * 0.21);
+          float n1 = snoise(wp1) * 0.5 + 0.5;
+          float n2 = snoise(wp2) * 0.5 + 0.5;
+          float n3 = snoise(wp1 + vec2(5.3, 2.1)) * 0.5 + 0.5;
+          float dx = (n1 - 0.5) * 0.062 + (n2 - 0.5) * 0.036;
+          float dz = (n3 - 0.5) * 0.062 + (n2 - 0.5) * 0.032;
+          vec3 Nw = normalize(vec3(dx, 1.0, dz));
 
-          vec3 wCol = mix(sandShelf, shallowCol, smoothstep(4.85, 5.85, r));
-          wCol = mix(wCol, midLakeCol, smoothstep(5.8, 11.5, r));
-          wCol = mix(wCol, deepCol, smoothstep(11.5, 24.0, r));
+          float depthT = smoothstep(0.0, 9.5, max(0.0, sDist));
+          vec3 waterCol = mix(uWaterShallow, uWaterDeep, depthT);
 
-          // Sunlit shallow water caustics near the island shore
-          float caust = sin(vWorldPos.x * 5.5 + uFragTime * 1.8) * sin(vWorldPos.z * 5.5 - uFragTime * 1.5);
-          float shallowMask = 1.0 - smoothstep(5.0, 7.8, r);
-          wCol += vec3(0.14, 0.22, 0.18) * max(0.0, caust) * shallowMask * 0.55;
+          // Soft sunlit shallow glow right over submerged sand
+          float shallowMask = 1.0 - smoothstep(0.0, 0.28, waterDepth);
+          float caustic = smoothstep(0.45, 0.82, n2) * shallowMask * (1.0 - uNightFactor * 0.75);
+          waterCol += uSunColor * caustic * 0.14;
 
-          // Organic breathing shoreline foam rings kissing the sandy shore
-          float shoreWave = sin(theta * 3.0 + uFragTime * 0.9) * 0.06;
-          float shoreDist = r - (5.16 + shoreWave);
-          float ripple = sin(shoreDist * 13.0 - uFragTime * 2.4);
-          float shoreMask = (1.0 - smoothstep(0.0, 1.25, max(0.0, shoreDist))) * smoothstep(-0.22, 0.10, shoreDist);
-          float edgeFoam = smoothstep(0.16, -0.04, abs(shoreDist)) * 0.45;
-          wCol = mix(wCol, vec3(0.95, 0.98, 0.96), clamp(smoothstep(0.42, 0.95, ripple) * shoreMask * 0.48 + edgeFoam, 0.0, 0.68));
+          vec3 R = reflect(-V, Nw);
+          R.y = max(0.015, R.y);
+          vec3 refl = sampleSky(R, L);
 
-          // Schlick Fresnel reflection of azure sky, green hills & warm sun path
-          float fresnel = 0.04 + 0.96 * pow(1.0 - max(dot(Nw, V), 0.0), 3.6);
-          float sunPath = pow(max(dot(normalize(vec2(-V.x, -V.z)), normalize(vec2(L.x, L.z))), 0.0), 4.0);
-          vec3 reflCol = mix(vec3(0.28, 0.62, 0.84), vec3(0.96, 0.86, 0.70), sunPath * 0.55);
-          wCol = mix(wCol, reflCol, clamp(fresnel * 0.58, 0.0, 0.62));
+          float mtnRefl = smoothstep(12.0, 36.0, r) * (1.0 - smoothstep(0.02, 0.22, R.y));
+          refl = mix(refl, uMtnMid * 0.9, mtnRefl * 0.35);
 
-          // Dual-lobe sunlit water sparkle (glitter + broad sheen)
+          float fresnel = 0.08 + 0.88 * pow(max(0.0001, 1.0 - max(dot(Nw, V), 0.0)), 3.4);
+          waterCol = mix(waterCol, refl, clamp(fresnel * 0.82, 0.12, 0.85));
+
           vec3 H = normalize(L + V);
-          float NdotH = max(dot(Nw, H), 0.0);
-          float glitter = pow(NdotH, 110.0) * 0.85 + pow(NdotH, 26.0) * 0.18;
-          wCol += vec3(1.0, 0.94, 0.82) * glitter;
+          float ndh = max(dot(Nw, H), 0.0001);
+          float spec = pow(ndh, 96.0) * 0.65 + pow(ndh, 24.0) * 0.13;
+          waterCol += uSunColor * spec * (0.85 + uNightFactor * 0.35);
 
-          // Subtle warm turquoise-sage horizon blend (NO gray washout!)
-          float fog = smoothstep(24.0, 46.0, r);
-          wCol = mix(wCol, vec3(0.46, 0.74, 0.76), fog * 0.36);
+          // Delicate organic contact foam ONLY right where waves touch the bank (no repeating rings!)
+          float foamPatch = snoise(vWorldPos.xz * 1.9 + vec2(uFragTime * 0.22, -uFragTime * 0.16)) * 0.5 + 0.5;
+          float contactEdge = (1.0 - smoothstep(0.0, 0.085, waterDepth)) * smoothstep(-0.6, 0.0, sDist);
+          float foamMask = contactEdge * smoothstep(0.32, 0.72, foamPatch) * 0.52;
+          vec3 foamCol = mix(uFogColor, vec3(0.98, 0.97, 0.94), 0.60 - uNightFactor * 0.30);
+          waterCol = mix(waterCol, foamCol, foamMask);
 
-          gl_FragColor = vec4(clamp(wCol, 0.0, 1.0), 1.0);
+          float horFog = clamp(expFog + smoothstep(34.0, 64.0, r) * 0.85, 0.0, 1.0);
+          waterCol = mix(waterCol, uFogColor, horFog);
+
+          gl_FragColor = vec4(filmic(waterCol * 1.05), 1.0);
           return;
         }
 
-        vec3 N = normalize(vNormal);
-        vec3 V = normalize(uCamPos - vWorldPos);
+        // Mode 4: Layered Vietnamese Karst Mountains
+        if (uMaterialMode > 3.5 && uMaterialMode < 4.5) {
+          float layerId = vColor.r;
+          float hNorm = vColor.g;
+          vec3 baseCol = layerId < 0.25 ? uMtnNear : (layerId < 0.75 ? uMtnMid : uMtnFar);
 
-        if (uIsFoliage > 0.5) {
-          // Pure, luminous 360° botanical color: zero harsh shadows or dark backfaces at any angle!
+          float ridgeLight = smoothstep(0.25, 0.95, hNorm) * max(dot(N, L) * 0.5 + 0.5, 0.2);
+          vec3 mCol = baseCol * (0.84 + 0.26 * ridgeLight) + uSunColor * ridgeLight * 0.08 * (1.0 - uNightFactor);
+
+          float baseMist = 1.0 - smoothstep(0.0, 0.58, hNorm);
+          mCol = mix(mCol, uFogColor, baseMist * 0.58);
+
+          float distMist = clamp(0.22 + layerId * 0.42 + expFog * 0.35, 0.0, 0.92);
+          mCol = mix(mCol, uFogColor, distMist);
+
+          gl_FragColor = vec4(filmic(mCol * 1.05), 1.0);
+          return;
+        }
+
+        // Mode 1: Peach Blossoms, Leaves & 50 Visitor Flowers (luminous 360°, zero dark backfaces!)
+        if (uMaterialMode > 0.5 && uMaterialMode < 1.5) {
           float viewFace = abs(dot(N, V));
           float skyLift = clamp(abs(N.y) * 0.5 + 0.5, 0.0, 1.0);
           float shade = 0.90 + 0.08 * skyLift + 0.07 * viewFace;
           vec3 petalLit = vColor * shade + vColor * (1.0 - viewFace) * 0.05;
+          // Gentle warm sunset or soft moonlit harmony without ever darkening petals
+          vec3 moodTint = mix(vec3(1.0), mix(uSunColor, vec3(0.92, 0.94, 1.0), uNightFactor), 0.14);
+          petalLit *= moodTint * mix(1.0, 0.86, uNightFactor);
+          petalLit = mix(petalLit, uFogColor, expFog * 0.22);
           gl_FragColor = vec4(clamp(petalLit, 0.0, 1.0), 1.0);
           return;
         }
 
-        // Camera-assisted soft daylight for trunk, island & hills (bright & even from all 360° angles)
-        vec3 Lcam = normalize(V + vec3(0.25, 0.85, 0.20));
-        float softDiff = clamp(dot(N, Lcam) * 0.5 + 0.5, 0.0, 1.0);
-        float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
-        vec3 lit = vColor * (0.72 + 0.16 * hemi + 0.18 * softDiff);
+        // Mode 0 (Bark), Mode 2 (Island), Mode 5 (3D Grass), Mode 6 (Mossy Stones)
+        vec3 base = vColor;
+        if (uMaterialMode > 1.5) {
+          float grain = fbm(vWorldPos.xz * 2.2 + vWorldPos.y * 1.2);
+          float micro = snoise(vWorldPos.xz * 11.0) * 0.5 + 0.5;
+          base *= 0.88 + grain * 0.20 + (micro - 0.5) * 0.05;
 
-        if (uIsIsland > 0.5) {
+          // Moss on top of sculpted river stones
+          if (uMaterialMode > 5.5) {
+            float moss = smoothstep(0.48, 0.82, N.y) * smoothstep(0.35, 0.72, grain);
+            base = mix(base, vec3(0.30, 0.45, 0.25), moss * 0.65);
+          }
+        }
+
+        float NdotL = dot(N, L);
+        float wrapDiff = smoothstep(-0.35, 0.85, NdotL);
+        vec3 hemi = mix(uAmbientGnd, uAmbientSky, N.y * 0.5 + 0.5);
+        vec3 lit = base * (hemi * 0.76 + uSunColor * wrapDiff * 0.50 * uSunIntensity);
+
+        // Mode 2: Island tree shadow, moving wind-sheen across meadow & dynamic wet-shore tide
+        if (uMaterialMode > 1.5 && uMaterialMode < 2.5) {
           float r = length(vWorldPos.xz);
-          if (r < 5.5 && vWorldPos.y > -0.05) {
-            float d = length(vWorldPos.xz - vec2(0.18, 0.08));
-            float sh = 1.0 - (uShadowStrength * 0.72) * (1.0 - smoothstep(0.2, uShadowRadius, d));
+          if (r < 5.8 && vWorldPos.y > -0.10) {
+            float d = length(vWorldPos.xz - vec2(-L.x * 0.45, -L.z * 0.45));
+            float sh = 1.0 - (uShadowStrength * 0.68) * (1.0 - smoothstep(0.2, uShadowRadius, d)) * (1.0 - uNightFactor * 0.5);
             lit *= sh;
+
+            // Subtle traveling breeze wave gliding across the grass field
+            float grassZone = smoothstep(1.0, 2.2, r) * (1.0 - smoothstep(4.2, 4.9, r));
+            float breezeWave = 0.5 + 0.5 * sin(dot(vWorldPos.xz, vec2(0.58, 0.36)) - uFragTime * 2.15);
+            lit *= 1.0 + (breezeWave - 0.5) * 0.075 * grassZone * (1.0 - uNightFactor * 0.6);
 
             if (uWaterShimmer > 0.001) {
               float ring = sin(r * 12.0 - (1.0 - uWaterShimmer) * 18.0);
@@ -1670,17 +2189,39 @@ export default function PeachTreeScene3D({
               lit += vec3(0.45, 0.72, 0.88) * max(0.0, ring) * mask * 0.25;
             }
           }
-          // Warm sunlit sage-turquoise horizon mist (NO gray haze)
-          float farFog = smoothstep(24.0, 46.0, r);
-          lit = mix(lit, vec3(0.56, 0.78, 0.74), farFog * 0.28);
+
+          // Dynamic wet-sand shoreline darkening synced with the 3 directional lake waves
+          float waveH = sin(dot(vWorldPos.xz, vec2(0.52, 0.28)) - uFragTime * 1.45) * 0.028
+                      + sin(dot(vWorldPos.xz, vec2(-0.34, 0.66)) - uFragTime * 1.08 + 1.4) * 0.018;
+          float wetMask = 1.0 - smoothstep(-0.15 + waveH, -0.02 + waveH, vWorldPos.y);
+          lit *= mix(1.0, 0.68, wetMask * 0.85);
+          vec3 Hw = normalize(L + V);
+          float wetSpec = pow(max(dot(N, Hw), 0.0001), 36.0) * wetMask;
+          lit += uSunColor * wetSpec * 0.26;
         }
 
-        if (uIsIsland < 0.5 && uIsFoliage < 0.5) {
+        // Mode 6: Wet darkening at the base of shoreline river stones
+        if (uMaterialMode > 5.5) {
+          float wetStone = 1.0 - smoothstep(-0.15, -0.02, vWorldPos.y);
+          lit *= mix(1.0, 0.66, wetStone * 0.85);
+          vec3 Hs = normalize(L + V);
+          lit += uSunColor * pow(max(dot(N, Hs), 0.0001), 28.0) * wetStone * 0.22;
+        }
+
+        // Mode 5: Translucent warm rim on 3D grass blades
+        if (uMaterialMode > 4.5 && uMaterialMode < 5.5) {
+          float backLight = pow(max(dot(-V, L), 0.0001), 3.0) * vWeight;
+          lit += uSunColor * backLight * 0.22 * (1.0 - uNightFactor);
+        }
+
+        // Mode 0: Soft root AO on peach tree bark
+        if (uMaterialMode < 0.5) {
           float rootAO = smoothstep(-0.08, 0.35, vWorldPos.y);
           lit *= mix(0.84, 1.0, rootAO);
         }
 
-        gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+        lit = mix(lit, uFogColor, expFog * 0.55);
+        gl_FragColor = vec4(filmic(lit * 1.06), 1.0);
       }
       `
     );
@@ -1697,13 +2238,84 @@ export default function PeachTreeScene3D({
       uWaterPulse: gl.getUniformLocation(sceneProg, "uWaterPulse"),
       uSpinBend: gl.getUniformLocation(sceneProg, "uSpinBend"),
       uWindGust: gl.getUniformLocation(sceneProg, "uWindGust"),
+      uMaterialMode: gl.getUniformLocation(sceneProg, "uMaterialMode"),
       uCamPos: gl.getUniformLocation(sceneProg, "uCamPos"),
-      uIsFoliage: gl.getUniformLocation(sceneProg, "uIsFoliage"),
-      uIsIsland: gl.getUniformLocation(sceneProg, "uIsIsland"),
-      uIsWater: gl.getUniformLocation(sceneProg, "uIsWater"),
       uShadowRadius: gl.getUniformLocation(sceneProg, "uShadowRadius"),
       uShadowStrength: gl.getUniformLocation(sceneProg, "uShadowStrength"),
       uWaterShimmer: gl.getUniformLocation(sceneProg, "uWaterShimmer"),
+      uSunDir: gl.getUniformLocation(sceneProg, "uSunDir"),
+      uSunColor: gl.getUniformLocation(sceneProg, "uSunColor"),
+      uSkyZenith: gl.getUniformLocation(sceneProg, "uSkyZenith"),
+      uSkyMid: gl.getUniformLocation(sceneProg, "uSkyMid"),
+      uSkyHorizon: gl.getUniformLocation(sceneProg, "uSkyHorizon"),
+      uFogColor: gl.getUniformLocation(sceneProg, "uFogColor"),
+      uAmbientSky: gl.getUniformLocation(sceneProg, "uAmbientSky"),
+      uAmbientGnd: gl.getUniformLocation(sceneProg, "uAmbientGnd"),
+      uWaterShallow: gl.getUniformLocation(sceneProg, "uWaterShallow"),
+      uWaterDeep: gl.getUniformLocation(sceneProg, "uWaterDeep"),
+      uMtnNear: gl.getUniformLocation(sceneProg, "uMtnNear"),
+      uMtnMid: gl.getUniformLocation(sceneProg, "uMtnMid"),
+      uMtnFar: gl.getUniformLocation(sceneProg, "uMtnFar"),
+      uSunIntensity: gl.getUniformLocation(sceneProg, "uSunIntensity"),
+      uFogDensity: gl.getUniformLocation(sceneProg, "uFogDensity"),
+      uNightFactor: gl.getUniformLocation(sceneProg, "uNightFactor"),
+    };
+
+    // 2B. Ambient Sun Motes / Night Fireflies & Floating Mirror-Lake Petals Shader
+    const ambientProg = createProgram(
+      `
+      precision mediump float;
+      attribute vec3 aPos;
+      attribute vec4 aInfo;
+      uniform mat4 uMVP;
+      uniform float uPixelRatio;
+      varying float vType;
+      varying float vAlpha;
+      varying float vPhase;
+      void main() {
+        vType = aInfo.z;
+        vAlpha = aInfo.w;
+        vPhase = aInfo.y;
+        gl_Position = uMVP * vec4(aPos, 1.0);
+        float dist = max(1.5, gl_Position.w);
+        gl_PointSize = clamp((aInfo.x * uPixelRatio * 220.0) / dist, 2.0, 22.0);
+      }
+      `,
+      `
+      precision mediump float;
+      varying float vType;
+      varying float vAlpha;
+      varying float vPhase;
+      uniform float uNightFactor;
+      uniform float uTime;
+      void main() {
+        vec2 uv = gl_PointCoord - 0.5;
+        float d = length(uv);
+        if (d > 0.5) discard;
+        if (vType < 0.5) {
+          float glow = exp(-d * d * 14.0);
+          float pulse = 0.55 + 0.45 * sin(uTime * (1.4 + uNightFactor * 1.8) + vPhase);
+          vec3 col = mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.86, 0.46), uNightFactor);
+          float strength = mix(0.42, 1.0, uNightFactor) * pulse;
+          gl_FragColor = vec4(col, glow * vAlpha * strength);
+        } else {
+          float oval = length(vec2(uv.x * 1.45, uv.y * 0.95));
+          if (oval > 0.48) discard;
+          float soft = smoothstep(0.48, 0.18, oval);
+          vec3 pCol = mix(vec3(0.98, 0.72, 0.81), vec3(0.70, 0.62, 0.78), uNightFactor * 0.55);
+          gl_FragColor = vec4(pCol, soft * vAlpha);
+        }
+      }
+      `
+    );
+
+    const ambLoc = {
+      aPos: gl.getAttribLocation(ambientProg, "aPos"),
+      aInfo: gl.getAttribLocation(ambientProg, "aInfo"),
+      uMVP: gl.getUniformLocation(ambientProg, "uMVP"),
+      uTime: gl.getUniformLocation(ambientProg, "uTime"),
+      uPixelRatio: gl.getUniformLocation(ambientProg, "uPixelRatio"),
+      uNightFactor: gl.getUniformLocation(ambientProg, "uNightFactor"),
     };
 
     // 3. 3D Falling Petals, Leaves & Water Droplets Shader
@@ -1788,8 +2400,33 @@ export default function PeachTreeScene3D({
     // GPU RESOURCES
     // =========================================================================
     const islandChunks = buildGrassIslandMesh(gl, isLowPower);
-    const horizonChunks = buildDistantHorizonAndIsletsMesh(gl);
+    const stoneChunks = buildMossyStonesMesh(gl);
+    const grassChunks = buildGrassTuftsMesh(gl, isLowPower);
+    const horizonChunks = buildDistantHorizonAndIsletsMesh(gl, isLowPower);
     const waterChunks = buildLakeWaterMesh(gl);
+
+    const ambRand = mulberry32(7788);
+    const AMB_COUNT = isLowPower ? 26 : 44;
+    const ambParticles = [];
+    for (let i = 0; i < AMB_COUNT; i++) {
+      const isWaterPetal = i >= Math.floor(AMB_COUNT * 0.65);
+      const a = ambRand() * Math.PI * 2;
+      const r = isWaterPetal ? 6.2 + ambRand() * 6.5 : 0.6 + ambRand() * 4.2;
+      ambParticles.push({
+        type: isWaterPetal ? 1 : 0,
+        x: Math.cos(a) * r,
+        y: isWaterPetal ? -0.11 : 0.4 + ambRand() * 3.2,
+        z: Math.sin(a) * r,
+        size: isWaterPetal ? 0.08 + ambRand() * 0.05 : 0.13 + ambRand() * 0.13,
+        phase: ambRand() * 6.28,
+        alpha: isWaterPetal ? 0.72 : 0.85,
+      });
+    }
+    const ambData = new Float32Array(AMB_COUNT * 7);
+    const ambVBO = gl.createBuffer();
+
+    let currentMood = getVietnamMood();
+    let lastMoodCheck = performance.now();
 
     let activeStageNum = -1;
     let activeStageMeshes = null;
@@ -2096,27 +2733,50 @@ export default function PeachTreeScene3D({
         aspect < 1.0
           ? 2.0 * Math.atan(Math.tan(baseFovy * 0.5) / Math.max(0.54, aspect * 0.92))
           : baseFovy;
-      const proj = mat4Perspective(fovy, aspect, 0.1, 80.0);
+      const proj = mat4Perspective(fovy, aspect, 0.1, 140.0);
       const view = mat4LookAt(eye, [0, camTargetY, 0], [0, 1, 0]);
       const mvp = mat4Multiply(proj, view);
+
+      // Refresh Vietnam time-of-day mood every 15s (smoothly follows Asia/Ho_Chi_Minh)
+      if (now - lastMoodCheck > 15000) {
+        currentMood = getVietnamMood();
+        lastMoodCheck = now;
+      }
+      const mood = currentMood;
+
+      const camFwd = v3.norm(v3.sub([0, camTargetY, 0], eye));
+      const camRight = v3.norm(v3.cross(camFwd, [0, 1, 0]));
+      const camUp = v3.cross(camRight, camFwd);
 
       const treeMeshes = ensureStageMeshes(curStage);
       const timeInput = reduceMotion ? 0.0 : tSec;
 
-      // 1) Draw Atmospheric Spring Sky Backdrop
+      // 1) Draw True-3D Atmospheric Sky Backdrop (Vietnam Time-of-Day)
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.CULL_FACE);
       gl.useProgram(skyProg);
       gl.bindBuffer(gl.ARRAY_BUFFER, skyVBO);
       gl.enableVertexAttribArray(skyLoc.aPos);
       gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
-      gl.uniform1f(skyLoc.uCamAzimuth, camAzimuth);
-      gl.uniform1f(skyLoc.uCamElevation, camElevation);
+      gl.uniform3fv(skyLoc.uCamRight, camRight);
+      gl.uniform3fv(skyLoc.uCamUp, camUp);
+      gl.uniform3fv(skyLoc.uCamFwd, camFwd);
+      gl.uniform1f(skyLoc.uTanFov, Math.tan(fovy * 0.5));
+      gl.uniform1f(skyLoc.uAspect, aspect);
       gl.uniform1f(skyLoc.uTime, timeInput);
+      gl.uniform3fv(skyLoc.uSkyZenith, mood.skyZenith);
+      gl.uniform3fv(skyLoc.uSkyMid, mood.skyMid);
+      gl.uniform3fv(skyLoc.uSkyHorizon, mood.skyHorizon);
+      gl.uniform3fv(skyLoc.uFogColor, mood.fogColor);
+      gl.uniform3fv(skyLoc.uSunDir, mood.sunDir);
+      gl.uniform3fv(skyLoc.uSunColor, mood.sunColor);
+      gl.uniform3fv(skyLoc.uCloudLight, mood.cloudLight);
+      gl.uniform3fv(skyLoc.uCloudShade, mood.cloudShade);
+      gl.uniform1f(skyLoc.uNightFactor, mood.nightFactor);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.disableVertexAttribArray(skyLoc.aPos);
 
-      // 2) Draw 3D Spring Lake, Misty Mountains, Grass Islet, Peach Tree & Visitor Flowers
+      // 2) Draw 3D Mirror Lake, Karst Mountains, Painterly Island, Stones, Grass, Peach Tree & Visitor Flowers
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
@@ -2133,45 +2793,60 @@ export default function PeachTreeScene3D({
       gl.uniform3f(sLoc.uCamPos, eye[0], eye[1], eye[2]);
       gl.uniform1f(sLoc.uShadowRadius, viewCfg.shadowRadius);
       gl.uniform1f(sLoc.uShadowStrength, viewCfg.shadowStrength);
+      gl.uniform3fv(sLoc.uSunDir, mood.sunDir);
+      gl.uniform3fv(sLoc.uSunColor, mood.sunColor);
+      gl.uniform3fv(sLoc.uSkyZenith, mood.skyZenith);
+      gl.uniform3fv(sLoc.uSkyMid, mood.skyMid);
+      gl.uniform3fv(sLoc.uSkyHorizon, mood.skyHorizon);
+      gl.uniform3fv(sLoc.uFogColor, mood.fogColor);
+      gl.uniform3fv(sLoc.uAmbientSky, mood.ambientSky);
+      gl.uniform3fv(sLoc.uAmbientGnd, mood.ambientGnd);
+      gl.uniform3fv(sLoc.uWaterShallow, mood.waterShallow);
+      gl.uniform3fv(sLoc.uWaterDeep, mood.waterDeep);
+      gl.uniform3fv(sLoc.uMtnNear, mood.mtnNear);
+      gl.uniform3fv(sLoc.uMtnMid, mood.mtnMid);
+      gl.uniform3fv(sLoc.uMtnFar, mood.mtnFar);
+      gl.uniform1f(sLoc.uSunIntensity, mood.sunIntensity);
+      gl.uniform1f(sLoc.uFogDensity, mood.fogDensity);
+      gl.uniform1f(sLoc.uNightFactor, mood.nightFactor);
 
-      // A. Lake water surface
-      gl.disable(gl.CULL_FACE);
+      // A. Painterly central grass island (mode 2), mossy river stones (mode 6), swaying 3D grass (mode 5) & karst mountains (mode 4)
+      gl.enable(gl.CULL_FACE);
+      gl.cullFace(gl.BACK);
       gl.uniform1f(sLoc.uTreeScale, 1.0);
       gl.uniform1f(sLoc.uWaterPulse, 0.0);
       gl.uniform1f(sLoc.uSpinBend, 0.0);
       gl.uniform1f(sLoc.uWindGust, 0.0);
-      gl.uniform1f(sLoc.uIsFoliage, 0.0);
-      gl.uniform1f(sLoc.uIsIsland, 0.0);
-      gl.uniform1f(sLoc.uIsWater, 1.0);
-      gl.uniform1f(sLoc.uWaterShimmer, 0.0);
-      drawChunks(waterChunks);
-
-      // B. Distant horizon mountains & stone islets + central grass island
-      gl.enable(gl.CULL_FACE);
-      gl.cullFace(gl.BACK);
-      gl.uniform1f(sLoc.uIsWater, 0.0);
-      gl.uniform1f(sLoc.uIsIsland, 1.0);
+      gl.uniform1f(sLoc.uMaterialMode, 2.0);
       gl.uniform1f(sLoc.uWaterShimmer, waterShimmer);
       drawChunks(islandChunks);
-      gl.disable(gl.CULL_FACE);
+
       gl.uniform1f(sLoc.uWaterShimmer, 0.0);
+      gl.uniform1f(sLoc.uMaterialMode, 6.0);
+      drawChunks(stoneChunks);
+
+      gl.disable(gl.CULL_FACE);
+      gl.uniform1f(sLoc.uMaterialMode, 5.0);
+      drawChunks(grassChunks);
+
+      gl.uniform1f(sLoc.uMaterialMode, 4.0);
       drawChunks(horizonChunks);
 
-      // C. Peach tree trunk & branches
+      // B. Peach tree trunk & branches (mode 0) — 100% preserved 10 stages!
       gl.enable(gl.CULL_FACE);
       gl.uniform1f(sLoc.uTreeScale, stateRef.current.microScale);
       gl.uniform1f(sLoc.uWaterPulse, waterPulse);
       gl.uniform1f(sLoc.uSpinBend, reduceMotion ? 0.0 : windBend);
       gl.uniform1f(sLoc.uWindGust, reduceMotion ? 0.0 : windGust);
-      gl.uniform1f(sLoc.uIsIsland, 0.0);
+      gl.uniform1f(sLoc.uMaterialMode, 0.0);
       drawChunks(treeMeshes.barkChunks);
 
-      // D. Deeper Pink Peach Blossoms & Emerald Leaves
+      // C. Peach blossoms & spring leaves (mode 1) — 100% preserved!
       gl.disable(gl.CULL_FACE);
-      gl.uniform1f(sLoc.uIsFoliage, 1.0);
+      gl.uniform1f(sLoc.uMaterialMode, 1.0);
       drawChunks(treeMeshes.foliageChunks);
 
-      // E. Sculpted 3D Trà Lưu Ly Visitor Flowers on the 50 slots
+      // D. Sculpted 3D Visitor Flowers on the 50 slots (mode 1) — 100% preserved!
       if (visitorFlowerData.chunks.length > 0) {
         gl.uniform1f(sLoc.uTreeScale, 1.0);
         gl.uniform1f(sLoc.uWaterPulse, waterPulse * 0.4);
@@ -2179,6 +2854,18 @@ export default function PeachTreeScene3D({
         gl.uniform1f(sLoc.uWindGust, reduceMotion ? 0.0 : windGust * 0.5);
         drawChunks(visitorFlowerData.chunks);
       }
+
+      // E. Opaque Mirror Lake water surface (mode 3) — crisp reflection, zero muddy alpha fade
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.disable(gl.CULL_FACE);
+      gl.uniform1f(sLoc.uTreeScale, 1.0);
+      gl.uniform1f(sLoc.uWaterPulse, 0.0);
+      gl.uniform1f(sLoc.uSpinBend, 0.0);
+      gl.uniform1f(sLoc.uWindGust, 0.0);
+      gl.uniform1f(sLoc.uMaterialMode, 3.0);
+      gl.uniform1f(sLoc.uWaterShimmer, 0.0);
+      drawChunks(waterChunks);
 
       gl.disableVertexAttribArray(sLoc.aPos);
       gl.disableVertexAttribArray(sLoc.aNormal);
@@ -2319,6 +3006,51 @@ export default function PeachTreeScene3D({
           gl.disable(gl.BLEND);
         }
 
+        // 3B) Ambient Sun Motes / Night Fireflies & Floating Mirror-Lake Petals
+        for (let i = 0; i < AMB_COUNT; i++) {
+          const ap = ambParticles[i];
+          if (ap.type === 0) {
+            ap.x += Math.sin(tSec * 0.55 + ap.phase) * 0.14 * dt;
+            ap.y += Math.cos(tSec * 0.48 + ap.phase * 1.3) * 0.08 * dt;
+            ap.z += Math.cos(tSec * 0.50 + ap.phase * 0.7) * 0.14 * dt;
+            ap.y = clamp(ap.y, 0.35, 3.6);
+          } else {
+            const a = Math.atan2(ap.z, ap.x) + dt * 0.025;
+            const r = Math.hypot(ap.x, ap.z);
+            ap.x = Math.cos(a) * r;
+            ap.z = Math.sin(a) * r;
+            ap.y = -0.11 + Math.sin(tSec * 1.4 + ap.phase) * 0.008;
+          }
+          const o = i * 7;
+          ambData[o] = ap.x;
+          ambData[o + 1] = ap.y;
+          ambData[o + 2] = ap.z;
+          ambData[o + 3] = ap.size;
+          ambData[o + 4] = ap.phase;
+          ambData[o + 5] = ap.type;
+          ambData[o + 6] = ap.alpha;
+        }
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.useProgram(ambientProg);
+        gl.bindBuffer(gl.ARRAY_BUFFER, ambVBO);
+        gl.bufferData(gl.ARRAY_BUFFER, ambData, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(ambLoc.aPos);
+        gl.enableVertexAttribArray(ambLoc.aInfo);
+        gl.vertexAttribPointer(ambLoc.aPos, 3, gl.FLOAT, false, 7 * 4, 0);
+        gl.vertexAttribPointer(ambLoc.aInfo, 4, gl.FLOAT, false, 7 * 4, 12);
+        gl.uniformMatrix4fv(ambLoc.uMVP, false, mvp);
+        gl.uniform1f(ambLoc.uTime, timeInput);
+        gl.uniform1f(ambLoc.uPixelRatio, dpr);
+        gl.uniform1f(ambLoc.uNightFactor, mood.nightFactor);
+        gl.drawArrays(gl.POINTS, 0, AMB_COUNT);
+        gl.disableVertexAttribArray(ambLoc.aPos);
+        gl.disableVertexAttribArray(ambLoc.aInfo);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+
         // 4) Delicate 3D Wind Ribbon Trails while spinning briskly
         if (windGust > 0.05) {
           const treeTop = 0.8 + (curStage / 10) * 3.1;
@@ -2411,6 +3143,8 @@ export default function PeachTreeScene3D({
       canvas.removeEventListener("wheel", onWheel);
 
       disposeChunks(gl, islandChunks);
+      disposeChunks(gl, stoneChunks);
+      disposeChunks(gl, grassChunks);
       disposeChunks(gl, horizonChunks);
       disposeChunks(gl, waterChunks);
       if (activeStageMeshes) {
@@ -2419,10 +3153,12 @@ export default function PeachTreeScene3D({
       }
       disposeChunks(gl, visitorFlowerData.chunks);
       gl.deleteBuffer(skyVBO);
+      gl.deleteBuffer(ambVBO);
       gl.deleteBuffer(particleVBO);
       gl.deleteBuffer(ribbonVBO);
       gl.deleteProgram(skyProg);
       gl.deleteProgram(sceneProg);
+      gl.deleteProgram(ambientProg);
       gl.deleteProgram(particleProg);
       gl.deleteProgram(ribbonProg);
     };
