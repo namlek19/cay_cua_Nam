@@ -13,6 +13,8 @@ export default function PhoenixTreeStage({
   isWatering = false,
   celebrateBurst = 0,
   disabledWater = false,
+  activeZone = "tree",
+  onChangeZone,
   onWaterClick,
   onOpenScroll,
   onClickMyBranch,
@@ -38,18 +40,23 @@ export default function PhoenixTreeStage({
 
   return (
     <>
-      {/* 1. Thế giới 3D Cây Đào Hồng 10 giai đoạn + Đảo cỏ hồ xuân + 50 vị trí Trà Lưu Ly */}
+      {/* 1. Thế giới 3D Cây Đào Hồng 10 giai đoạn + Cầu Hoa Đào Ảo Ảnh + Khu Namblee */}
       <PeachTreeScene3D
         totalCount={totalCount}
         currentFlowers={currentFlowers}
         isWatering={isWatering}
         celebrateBurst={celebrateBurst}
         autoRotate={autoRotate}
+        activeZone={activeZone}
         flowerAnchorRefs={flowerAnchorRefs}
       />
 
-      {/* 2. Nhãn tên, Dấu ! và Cuộn thư bám theo từng bông hoa 3D (không hiện ô trống) */}
-      <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden">
+      {/* 2. Nhãn tên, Dấu ! và Cuộn thư bám theo từng bông hoa 3D (tan biến nhẹ khi sang Khu Namblee) */}
+      <div
+        className={`pointer-events-none fixed inset-0 z-20 overflow-hidden transition-opacity duration-500 ${
+          activeZone === "namblee" ? "opacity-0" : "opacity-100"
+        }`}
+      >
         {currentFlowers.map((branch, slotIdx) => {
           const fullName =
             branch.name && branch.name.trim() !== ""
@@ -231,72 +238,84 @@ export default function PhoenixTreeStage({
         className="pointer-events-none fixed inset-x-0 bottom-0 z-20 h-32 bg-gradient-to-t from-[#08121e]/35 to-transparent"
       />
 
-      {/* 3. Cụm trung tâm dưới đáy: Bình tưới nước PNG + điều khiển Tự xoay & Lật trang tối giản */}
+      {/* 3. Cụm trung tâm dưới đáy: Bình tưới nước PNG (tan biến khi sang Khu Namblee) + điều khiển Tự xoay & Chuyển khu */}
       <div className="pointer-events-none fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-1 sm:bottom-5">
-        <motion.button
-          type="button"
-          onClick={onWaterClick}
-          disabled={disabledWater || isWatering}
-          title="Bấm để tưới nước cho cây"
-          whileHover={{ scale: 1.08, rotate: -8 }}
-          whileTap={{ scale: 0.92 }}
-          animate={
-            isWatering
-              ? {
-                  y: [-5, -45, -40, 0],
-                  x: [0, -24, -20, 0],
-                  rotate: [0, -32, -26, 0],
-                  scale: [1, 1.08, 1.05, 1],
+        <AnimatePresence initial={false}>
+          {activeZone === "tree" && (
+            <motion.div
+              key="watering-can-wrap"
+              initial={{ opacity: 0, y: 12, scale: 0.9, filter: "blur(5px)" }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: 12, scale: 0.9, filter: "blur(5px)" }}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <motion.button
+                type="button"
+                onClick={onWaterClick}
+                disabled={disabledWater || isWatering}
+                title="Bấm để tưới nước cho cây"
+                whileHover={{ scale: 1.08, rotate: -8 }}
+                whileTap={{ scale: 0.92 }}
+                animate={
+                  isWatering
+                    ? {
+                        y: [-5, -45, -40, 0],
+                        x: [0, -24, -20, 0],
+                        rotate: [0, -32, -26, 0],
+                        scale: [1, 1.08, 1.05, 1],
+                      }
+                    : {
+                        y: [0, -4, 0],
+                        x: 0,
+                        rotate: 0,
+                        scale: 1,
+                      }
                 }
-              : {
-                  y: [0, -4, 0],
-                  x: 0,
-                  rotate: 0,
-                  scale: 1,
+                transition={
+                  isWatering
+                    ? { duration: 1.5, ease: "easeInOut" }
+                    : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
                 }
-          }
-          transition={
-            isWatering
-              ? { duration: 1.5, ease: "easeInOut" }
-              : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
-          }
-          className="pointer-events-auto relative flex cursor-pointer flex-col items-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <img
-            src="/assets/watering_can.png"
-            alt="Tưới nước"
-            draggable={false}
-            className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(6,16,28,0.45)] sm:h-24 sm:w-24 md:h-28 md:w-28"
-          />
+                className="pointer-events-auto relative flex cursor-pointer flex-col items-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <img
+                  src="/assets/watering_can.png"
+                  alt="Tưới nước"
+                  draggable={false}
+                  className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(6,16,28,0.45)] sm:h-24 sm:w-24 md:h-28 md:w-28"
+                />
 
-          <AnimatePresence>
-            {isWatering && (
-              <div className="pointer-events-none absolute -bottom-5 -left-6 flex gap-1.5">
-                {[0, 1, 2, 3, 4].map((dropIdx) => (
-                  <motion.span
-                    key={dropIdx}
-                    initial={{ opacity: 0, y: -8, x: 0, scale: 0.6 }}
-                    animate={{
-                      opacity: [0, 1, 0.9, 0],
-                      y: [0, 34, 58],
-                      x: [-dropIdx * 4, -14 - dropIdx * 6],
-                      scale: [0.7, 1.1, 0.5],
-                    }}
-                    transition={{
-                      duration: 0.6,
-                      repeat: 2,
-                      delay: dropIdx * 0.1,
-                      ease: "easeIn",
-                    }}
-                    className="block h-3 w-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.95)]"
-                  />
-                ))}
-              </div>
-            )}
-          </AnimatePresence>
-        </motion.button>
+                <AnimatePresence>
+                  {isWatering && (
+                    <div className="pointer-events-none absolute -bottom-5 -left-6 flex gap-1.5">
+                      {[0, 1, 2, 3, 4].map((dropIdx) => (
+                        <motion.span
+                          key={dropIdx}
+                          initial={{ opacity: 0, y: -8, x: 0, scale: 0.6 }}
+                          animate={{
+                            opacity: [0, 1, 0.9, 0],
+                            y: [0, 34, 58],
+                            x: [-dropIdx * 4, -14 - dropIdx * 6],
+                            scale: [0.7, 1.1, 0.5],
+                          }}
+                          transition={{
+                            duration: 0.6,
+                            repeat: 2,
+                            delay: dropIdx * 0.1,
+                            ease: "easeIn",
+                          }}
+                          className="block h-3 w-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.95)]"
+                        />
+                      ))}
+                    </div>
+                  )}
+                </AnimatePresence>
+              </motion.button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <div className="pointer-events-auto flex items-center gap-3 text-xs font-medium tracking-wide text-white/80 drop-shadow-[0_2px_10px_rgba(6,16,28,0.5)]">
+        <div className="pointer-events-auto flex items-center gap-2.5 text-xs font-medium tracking-wide text-white/85 drop-shadow-[0_2px_10px_rgba(6,16,28,0.5)] sm:gap-3">
           <button
             type="button"
             onClick={() => setAutoRotate((prev) => !prev)}
@@ -312,7 +331,24 @@ export default function PhoenixTreeStage({
             <span>{autoRotate ? "Đang xoay" : "Tạm dừng"}</span>
           </button>
 
-          {totalPages > 1 && (
+          {onChangeZone && (
+            <>
+              <span className="h-3 w-px bg-white/30" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={() =>
+                  onChangeZone(activeZone === "tree" ? "namblee" : "tree")
+                }
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-white/90 transition hover:bg-white/10 hover:text-white active:scale-95"
+              >
+                <span>
+                  {activeZone === "tree" ? "Khu Namblee →" : "← Vườn Đào"}
+                </span>
+              </button>
+            </>
+          )}
+
+          {activeZone === "tree" && totalPages > 1 && (
             <>
               <span className="h-3 w-px bg-white/30" aria-hidden="true" />
               <div className="inline-flex items-center gap-1 tabular-nums">

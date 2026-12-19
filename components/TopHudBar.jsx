@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import { Home, AlertTriangle, ScrollText, LogOut } from "lucide-react";
 import { getTreeStageInfo } from "@/lib/treeConfig";
 
@@ -33,6 +34,7 @@ export default function TopHudBar({
   streak = 0,
   isAdminPage = false,
   branchCount = 0,
+  activeZone = "tree",
   onOpenBranchesDrawer,
   onLockGarden,
   dbConfigWarning = null,
@@ -71,49 +73,60 @@ export default function TopHudBar({
             </span>
           </div>
 
-          {/* Right: 3B Zero-Badge Gallery Data Columns + Admin Whisper Links */}
+          {/* Right: 3B Zero-Badge Gallery Data Columns (smoothly dissolves when entering Namblee zone) */}
           <div className="flex flex-col items-start sm:items-end">
-            <div className="flex w-full items-stretch justify-between gap-2.5 border-t border-white/25 pt-2 tabular-nums sm:w-auto sm:justify-end sm:gap-5 sm:border-t-0 sm:pt-0">
-              <div className="flex flex-col items-start sm:items-end">
-                <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
-                  Level
-                </span>
-                <span className="text-sm font-medium leading-snug sm:text-base">
-                  {stageInfo.stage}{" "}
-                  <span className="text-white/50">/ 10</span>
-                </span>
-                <span className="text-[10px] leading-tight text-white/65 sm:text-[11px]">
-                  {remainingToNext > 0
-                    ? `còn ${remainingToNext} lần`
-                    : "Cấp tối đa"}
-                </span>
-              </div>
+            <AnimatePresence initial={false}>
+              {(activeZone === "tree" || isAdminPage) && (
+                <motion.div
+                  key="tree-hud-metrics"
+                  initial={{ opacity: 0, y: -10, filter: "blur(6px)" }}
+                  animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                  exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex w-full items-stretch justify-between gap-2.5 border-t border-white/25 pt-2 tabular-nums sm:w-auto sm:justify-end sm:gap-5 sm:border-t-0 sm:pt-0"
+                >
+                  <div className="flex flex-col items-start sm:items-end">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
+                      Level
+                    </span>
+                    <span className="text-sm font-medium leading-snug sm:text-base">
+                      {stageInfo.stage}{" "}
+                      <span className="text-white/50">/ 10</span>
+                    </span>
+                    <span className="text-[10px] leading-tight text-white/65 sm:text-[11px]">
+                      {remainingToNext > 0
+                        ? `còn ${remainingToNext} lần`
+                        : "Cấp tối đa"}
+                    </span>
+                  </div>
 
-              <div className="flex flex-col items-start border-l border-white/25 pl-2.5 sm:items-end sm:pl-5">
-                <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
-                  Streak
-                </span>
-                <span className="text-sm font-medium leading-snug text-[#ffe0b2] sm:text-base">
-                  🔥 {streak} ngày
-                </span>
-              </div>
+                  <div className="flex flex-col items-start border-l border-white/25 pl-2.5 sm:items-end sm:pl-5">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
+                      Streak
+                    </span>
+                    <span className="text-sm font-medium leading-snug text-[#ffe0b2] sm:text-base">
+                      🔥 {streak} ngày
+                    </span>
+                  </div>
 
-              <div className="flex flex-col items-start border-l border-white/25 pl-2.5 sm:items-end sm:pl-5">
-                <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
-                  {isAdminPage ? "Lượt tưới" : "Đã tưới"}
-                </span>
-                {isAdminPage ? (
-                  <span className="text-xs font-medium leading-snug sm:text-sm">
-                    Nam {ownerWaterCount} · Khách {guestWaterCount} · Tổng{" "}
-                    {totalCount}
-                  </span>
-                ) : (
-                  <span className="text-sm font-medium leading-snug sm:text-base">
-                    {totalCount} lần
-                  </span>
-                )}
-              </div>
-            </div>
+                  <div className="flex flex-col items-start border-l border-white/25 pl-2.5 sm:items-end sm:pl-5">
+                    <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55 sm:text-[10px]">
+                      {isAdminPage ? "Lượt tưới" : "Đã tưới"}
+                    </span>
+                    {isAdminPage ? (
+                      <span className="text-xs font-medium leading-snug sm:text-sm">
+                        Nam {ownerWaterCount} · Khách {guestWaterCount} · Tổng{" "}
+                        {totalCount}
+                      </span>
+                    ) : (
+                      <span className="text-sm font-medium leading-snug sm:text-base">
+                        {totalCount} lần
+                      </span>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Admin Actions (clean whisper links, only on /admin) */}
             {isAdminPage && (

@@ -90,14 +90,14 @@ function bezierTangent(p0, p1, p2, p3, t) {
   const u = 1 - t;
   return v3.norm([
     3 * u * u * (p1[0] - p0[0]) +
-      6 * u * t * (p2[0] - p1[0]) +
-      3 * t * t * (p3[0] - p2[0]),
+    6 * u * t * (p2[0] - p1[0]) +
+    3 * t * t * (p3[0] - p2[0]),
     3 * u * u * (p1[1] - p0[1]) +
-      6 * u * t * (p2[1] - p1[1]) +
-      3 * t * t * (p3[1] - p2[1]),
+    6 * u * t * (p2[1] - p1[1]) +
+    3 * t * t * (p3[1] - p2[1]),
     3 * u * u * (p1[2] - p0[2]) +
-      6 * u * t * (p2[2] - p1[2]) +
-      3 * t * t * (p3[2] - p2[2]),
+    6 * u * t * (p2[2] - p1[2]) +
+    3 * t * t * (p3[2] - p2[2]),
   ]);
 }
 
@@ -791,11 +791,12 @@ function buildGrassTuftsMesh(gl, isLowPower) {
 function buildDistantHorizonAndIsletsMesh(gl, isLowPower) {
   const mb = new ChunkedMeshBuilder();
 
-  // 3 Asymmetric Vietnamese Karst mountain ranges (Tràng An / Ba Bể misty silhouette, open lake vistas!)
+  // 3 Asymmetric Vietnamese Karst mountain ranges centered between both islands so they stay far on the horizon from both Island 1 and Namblee
+  const zCenter = -9.9;
   const layers = [
-    { radius: 31.0, baseH: 0.4, maxH: 4.8, phase: 0.7, layerId: 0.0 },
-    { radius: 43.0, baseH: 0.8, maxH: 7.4, phase: 2.4, layerId: 0.5 },
-    { radius: 56.0, baseH: 1.4, maxH: 10.2, phase: 4.1, layerId: 1.0 },
+    { radius: 56.0, baseH: 0.7, maxH: 7.2, phase: 0.7, layerId: 0.0 },
+    { radius: 72.0, baseH: 1.2, maxH: 10.6, phase: 2.4, layerId: 0.5 },
+    { radius: 90.0, baseH: 1.9, maxH: 14.5, phase: 4.1, layerId: 1.0 },
   ];
   const segs = isLowPower ? 64 : 96;
 
@@ -821,13 +822,13 @@ function buildDistantHorizonAndIsletsMesh(gl, isLowPower) {
       );
 
       const x = Math.cos(th) * ly.radius;
-      const z = Math.sin(th) * ly.radius;
+      const z = zCenter + Math.sin(th) * ly.radius;
       const nx = -Math.cos(th);
       const nz = -Math.sin(th);
 
       // Encode layerId in r and normalized height in g for dynamic time-of-day shading
       botRow.push(mb.addVertex(x, -0.45, z, nx, 0.25, nz, ly.layerId, 0.0, 0.0, 0.0));
-      midRow.push(mb.addVertex(x * 0.96, h * 0.52, z * 0.96, nx, 0.45, nz, ly.layerId, 0.5, 0.0, 0.0));
+      midRow.push(mb.addVertex(x * 0.96, h * 0.52, zCenter + Math.sin(th) * ly.radius * 0.96, nx, 0.45, nz, ly.layerId, 0.5, 0.0, 0.0));
       topRow.push(mb.addVertex(x, h, z, nx, 0.68, nz, ly.layerId, 1.0, 0.0, 0.0));
     }
     for (let i = 0; i < segs; i++) {
@@ -843,7 +844,7 @@ function buildDistantHorizonAndIsletsMesh(gl, isLowPower) {
 
 function buildLakeWaterMesh(gl) {
   const mb = new ChunkedMeshBuilder();
-  const rings = [4.35, 4.95, 5.35, 5.85, 6.6, 8.2, 11.5, 17.5, 27.0, 42.0, 66.0];
+  const rings = [4.35, 4.95, 5.35, 5.85, 6.6, 8.2, 11.5, 17.5, 27.0, 42.0, 66.0, 92.0];
   const segs = 76;
   const rows = [];
 
@@ -864,6 +865,532 @@ function buildLakeWaterMesh(gl) {
       mb.addTri(rows[ri][ai], rows[ri + 1][ai + 1], rows[ri + 1][ai]);
       mb.addTri(rows[ri][ai], rows[ri][ai + 1], rows[ri + 1][ai + 1]);
     }
+  }
+
+  return mb.upload(gl);
+}
+
+// =========================================================================
+// 4B. TWO-ISLAND PORTFOLIO WORLD: ETHEREAL PEACH-PETAL BRIDGE + NAMBLEE ZONE
+// - Flat horizontal bridge with pillars, sculpted entirely from blush-pink pearl
+//   & woven 3D peach petals with ethereal rim glow + 10 floating water lanterns
+// - Spacious Namblee Island (R = 7.6) left clean & airy for future portfolio items,
+//   currently hosting the Ivory Grand Piano + Wagasa umbrella resting on post
+// =========================================================================
+const NAMBLEE_Z = -19.8;
+const NAMBLEE_R = 7.6;
+
+function nambleeSurfaceY(r, ang) {
+  const u = r / NAMBLEE_R;
+  if (u >= 1.14) return -0.45;
+  const dome = Math.cos(clamp(u, 0, 1.14) * Math.PI * 0.5) * 0.50 - 0.12;
+  const rip =
+    (Math.sin(ang * 3.0 + r * 0.5) * 0.018 +
+      Math.cos(ang * 5.0 - r * 0.4) * 0.012) *
+    (1 - smoothstep(0.6, 1.05, u));
+  return dome + rip;
+}
+
+function buildLakeGrandPianoMesh(gl) {
+  const mb = new ChunkedMeshBuilder();
+  const rand = mulberry32(3039);
+  const waterY = -0.15;
+
+  const sampleB2 = (p0, p1, p2, p3, steps) => {
+    const pts = [];
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps;
+      const u = 1 - t;
+      pts.push([
+        u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+        u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1],
+      ]);
+    }
+    return pts;
+  };
+
+  // weight encoding in Mode 7:
+  //   < 0          : drifting peach petals swaying gently in the breeze
+  //   0 .. 1.0     : matte to lacquered Fresnel sky-reflection (piano ivory & brass)
+  //   1.05 .. 1.45 : ethereal pink-pearl rim aura (peach-petal bridge)
+  //   > 1.5        : warm emissive paper/water lanterns (glows softly at dusk & night)
+  const addBox = (cx, cy0, cz, sx, sy0, sz, col, topCol = null, weight = 0.05, tiltX = 0, tiltZ = 0, lYaw = 0) => {
+    mb.ensureCapacity(24);
+    const hx = sx * 0.5;
+    const hy = sy0 * 0.5;
+    const hz = sz * 0.5;
+    const ctx = Math.cos(tiltX);
+    const stx = Math.sin(tiltX);
+    const ctz = Math.cos(tiltZ);
+    const stz = Math.sin(tiltZ);
+    const cyw = Math.cos(lYaw);
+    const syw = Math.sin(lYaw);
+
+    const xf = (x, y, z) => {
+      const y1 = y * ctx - z * stx;
+      const z1 = y * stx + z * ctx;
+      const x2 = x * ctz - y1 * stz;
+      const y2 = x * stz + y1 * ctz;
+      const x3 = x2 * cyw - z1 * syw;
+      const z3 = x2 * syw + z1 * cyw;
+      return [cx + x3, cy0 + y2, cz + z3];
+    };
+    const nf = (x, y, z) => {
+      const y1 = y * ctx - z * stx;
+      const z1 = y * stx + z * ctx;
+      const x2 = x * ctz - y1 * stz;
+      const y2 = x * stz + y1 * ctz;
+      return v3.norm([x2 * cyw - z1 * syw, y2, x2 * syw + z1 * cyw]);
+    };
+
+    const faces = [
+      { n: [0, 1, 0], c: topCol || col, pts: [[-hx, hy, -hz], [hx, hy, -hz], [hx, hy, hz], [-hx, hy, hz]] },
+      { n: [0, -1, 0], c: col, pts: [[-hx, -hy, hz], [hx, -hy, hz], [hx, -hy, -hz], [-hx, -hy, -hz]] },
+      { n: [0, 0, 1], c: col, pts: [[-hx, -hy, hz], [-hx, hy, hz], [hx, hy, hz], [hx, -hy, hz]] },
+      { n: [0, 0, -1], c: col, pts: [[hx, -hy, -hz], [hx, hy, -hz], [-hx, hy, -hz], [-hx, -hy, -hz]] },
+      { n: [1, 0, 0], c: col, pts: [[hx, -hy, hz], [hx, hy, hz], [hx, hy, -hz], [hx, -hy, -hz]] },
+      { n: [-1, 0, 0], c: col, pts: [[-hx, -hy, -hz], [-hx, hy, -hz], [-hx, hy, hz], [-hx, -hy, hz]] },
+    ];
+    for (let fi = 0; fi < faces.length; fi++) {
+      const f = faces[fi];
+      const wn = nf(f.n[0], f.n[1], f.n[2]);
+      const idx = [];
+      for (let pi = 0; pi < 4; pi++) {
+        const wp = xf(f.pts[pi][0], f.pts[pi][1], f.pts[pi][2]);
+        idx.push(mb.addVertex(wp[0], wp[1], wp[2], wn[0], wn[1], wn[2], f.c[0], f.c[1], f.c[2], weight));
+      }
+      mb.addTri(idx[0], idx[1], idx[2]);
+      mb.addTri(idx[0], idx[2], idx[3]);
+    }
+  };
+
+  const addLathe = (cx, cz, profile, segs, col, weight = 0.2) => {
+    mb.ensureCapacity(profile.length * (segs + 1));
+    const rings = [];
+    for (let i = 0; i < profile.length; i++) {
+      const [y, r] = profile[i];
+      const ring = [];
+      const dy = i < profile.length - 1 ? profile[i + 1][0] - y : y - profile[i - 1][0];
+      const dr = i < profile.length - 1 ? profile[i + 1][1] - r : r - profile[i - 1][1];
+      for (let j = 0; j <= segs; j++) {
+        const a = (j / segs) * Math.PI * 2;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        const wn = v3.norm([ca * dy, -dr, sa * dy]);
+        ring.push(mb.addVertex(cx + ca * r, y, cz + sa * r, wn[0], wn[1], wn[2], col[0], col[1], col[2], weight));
+      }
+      rings.push(ring);
+    }
+    for (let i = 0; i < profile.length - 1; i++) {
+      for (let j = 0; j < segs; j++) {
+        mb.addTri(rings[i][j], rings[i + 1][j], rings[i + 1][j + 1]);
+        mb.addTri(rings[i][j], rings[i + 1][j + 1], rings[i][j + 1]);
+      }
+    }
+  };
+
+  const addSculptedPetal = (cx, cy0, cz, len, wid, yaw, tiltX, colBase, colTip, weight = 0.08) => {
+    mb.ensureCapacity(6);
+    const cyw = Math.cos(yaw);
+    const syw = Math.sin(yaw);
+    const ctx = Math.cos(tiltX);
+    const stx = Math.sin(tiltX);
+    const map = (lx, ly, lz) => {
+      const y1 = ly * ctx - lz * stx;
+      const z1 = ly * stx + lz * ctx;
+      return [cx + lx * cyw - z1 * syw, cy0 + y1, cz + lx * syw + z1 * cyw];
+    };
+    const p0 = map(0, 0, -len * 0.45);
+    const pL = map(-wid * 0.52, len * 0.04, 0.05 * len);
+    const pR = map(wid * 0.52, len * 0.04, 0.05 * len);
+    const pM = map(0, len * 0.06, 0.18 * len);
+    const pT = map(0, len * 0.02, len * 0.55);
+    const i0 = mb.addVertex(p0[0], p0[1], p0[2], 0, 1, 0, colBase[0], colBase[1], colBase[2], weight);
+    const iL = mb.addVertex(pL[0], pL[1], pL[2], -0.15, 0.98, 0, colTip[0], colTip[1], colTip[2], weight);
+    const iR = mb.addVertex(pR[0], pR[1], pR[2], 0.15, 0.98, 0, colTip[0], colTip[1], colTip[2], weight);
+    const iM = mb.addVertex(pM[0], pM[1], pM[2], 0, 1, 0, colTip[0], colTip[1], colTip[2], weight);
+    const iT = mb.addVertex(pT[0], pT[1], pT[2], 0, 0.98, 0.15, 1.0, lerp(colTip[1], 0.94, 0.45), lerp(colTip[2], 0.97, 0.45), weight);
+    mb.addTri(i0, iL, iM);
+    mb.addTri(i0, iM, iR);
+    mb.addTri(iL, iT, iM);
+    mb.addTri(iM, iT, iR);
+  };
+
+  const addMiniBlossom = (pos, dir, scale, seed, hMix = 0.72) => {
+    mb.ensureCapacity(24);
+    const { up, right, fwd } = makeBasis(dir);
+    const nSoft = v3.norm(v3.lerp(up, [0, 1, 0], 0.68));
+    const cT = [lerp(0.86, 0.96, hMix), lerp(0.36, 0.48, hMix), lerp(0.52, 0.62, hMix)];
+    const cM = [lerp(0.95, 1.0, hMix), lerp(0.62, 0.78, hMix), lerp(0.74, 0.86, hMix)];
+    const cP = [1.0, lerp(0.80, 0.92, hMix), lerp(0.86, 0.96, hMix)];
+    for (let p = 0; p < 5; p++) {
+      const a = (p / 5) * Math.PI * 2 + seed * 3.1;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const rad = [right[0] * ca + fwd[0] * sa, right[1] * ca + fwd[1] * sa, right[2] * ca + fwd[2] * sa];
+      const side = [-right[0] * sa + fwd[0] * ca, -right[1] * sa + fwd[1] * ca, -right[2] * sa + fwd[2] * ca];
+      const pB = v3.add(pos, v3.scale(rad, 0.12 * scale));
+      const pL = v3.add(pos, v3.add(v3.scale(rad, 0.62 * scale), v3.add(v3.scale(side, -0.44 * scale), v3.scale(up, 0.22 * scale))));
+      const pR = v3.add(pos, v3.add(v3.scale(rad, 0.62 * scale), v3.add(v3.scale(side, 0.44 * scale), v3.scale(up, 0.22 * scale))));
+      const pT = v3.add(pos, v3.add(v3.scale(rad, 1.02 * scale), v3.scale(up, 0.34 * scale)));
+      const iB = mb.addVertex(pB[0], pB[1], pB[2], nSoft[0], nSoft[1], nSoft[2], cT[0], cT[1], cT[2], 0.04);
+      const iL = mb.addVertex(pL[0], pL[1], pL[2], nSoft[0], nSoft[1], nSoft[2], cM[0], cM[1], cM[2], 0.04);
+      const iR = mb.addVertex(pR[0], pR[1], pR[2], nSoft[0], nSoft[1], nSoft[2], cM[0], cM[1], cM[2], 0.04);
+      const iT = mb.addVertex(pT[0], pT[1], pT[2], nSoft[0], nSoft[1], nSoft[2], cP[0], cP[1], cP[2], 0.04);
+      mb.addTri(iB, iL, iR);
+      mb.addTri(iL, iT, iR);
+    }
+  };
+
+  // =========================================================================
+  // 1. SPACIOUS NAMBLEE ISLAND (z = -19.8, R = 7.6 — clean & wide for future portfolio!)
+  // =========================================================================
+  const rings = 20;
+  const segs = 44;
+  const islGrid = [];
+  mb.ensureCapacity((rings + 1) * (segs + 1));
+  for (let i = 0; i <= rings; i++) {
+    const u = (i / rings) * 1.12;
+    const r = u * NAMBLEE_R;
+    const row = [];
+    for (let j = 0; j <= segs; j++) {
+      const a = (j / segs) * Math.PI * 2;
+      const wx = Math.cos(a) * r;
+      const wz = NAMBLEE_Z + Math.sin(a) * r;
+      const y = nambleeSurfaceY(r, a);
+      const sh = smoothstep(0.80, 1.02, u);
+      const patch = 0.5 + 0.5 * Math.sin(wx * 0.55 + wz * 0.48);
+      let cr = lerp(0.30, 0.40, patch);
+      let cg = lerp(0.47, 0.57, patch);
+      let cb = lerp(0.24, 0.30, patch);
+      // Soft peach-blossom spring meadow tint unique to Namblee zone
+      const blush = smoothstep(0.24, 0.80, patch) * (1 - sh) * 0.20;
+      cr = lerp(cr, 0.68, blush);
+      cg = lerp(cg, 0.56, blush);
+      cb = lerp(cb, 0.54, blush);
+      cr = lerp(cr, 0.64, sh * 0.8);
+      cg = lerp(cg, 0.58, sh * 0.8);
+      cb = lerp(cb, 0.46, sh * 0.8);
+      row.push(mb.addVertex(wx, y, wz, 0, 1, 0, cr, cg, cb, 0.02));
+    }
+    islGrid.push(row);
+  }
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < segs; j++) {
+      mb.addTri(islGrid[i][j], islGrid[i + 1][j + 1], islGrid[i + 1][j]);
+      mb.addTri(islGrid[i][j], islGrid[i][j + 1], islGrid[i + 1][j + 1]);
+    }
+  }
+
+  // =========================================================================
+  // 2. ETHEREAL PEACH-PETAL FLAT BRIDGE (z = -4.95 -> -12.65)
+  // =========================================================================
+  const zStart = -4.95;
+  const zEnd = -12.65;
+  const deckY = 0.24;
+  const petalDeckTop = [0.99, 0.85, 0.90];
+  const petalDeckSide = [0.93, 0.60, 0.72];
+  const petalPillar = [0.90, 0.56, 0.69];
+  const petalRail = [0.98, 0.78, 0.85];
+  const bridgeGlowW = 1.15;
+
+  const bridgeSteps = 24;
+  for (let i = 0; i < bridgeSteps; i++) {
+    const t = (i + 0.5) / bridgeSteps;
+    const z = lerp(zStart, zEnd, t);
+    const w = 1.56 + Math.pow(Math.abs(t - 0.5) * 2.0, 3.0) * 0.28;
+    const shade = 0.96 + 0.04 * Math.sin(i * 1.9);
+    const topC = [petalDeckTop[0] * shade, petalDeckTop[1] * shade, petalDeckTop[2] * shade];
+    addBox(0, deckY, z, w, 0.075, 0.28, petalDeckSide, topC, bridgeGlowW);
+  }
+
+  const bLen = Math.abs(zEnd - zStart);
+  const bMidZ = (zStart + zEnd) * 0.5;
+  for (let si = -1; si <= 1; si += 2) {
+    const rx = si * 0.80;
+    addBox(rx, deckY - 0.02, bMidZ, 0.09, 0.13, bLen + 0.2, petalDeckSide, petalRail, bridgeGlowW);
+    addBox(rx, deckY + 0.52, bMidZ, 0.055, 0.045, bLen + 0.1, petalRail, petalDeckTop, bridgeGlowW);
+    addBox(rx, deckY + 0.28, bMidZ, 0.032, 0.028, bLen + 0.1, petalDeckSide, petalRail, bridgeGlowW);
+  }
+
+  const pillarFracs = [0.04, 0.27, 0.50, 0.73, 0.96];
+  for (let pi = 0; pi < pillarFracs.length; pi++) {
+    const pz = lerp(zStart, zEnd, pillarFracs[pi]);
+    const isEnd = pi === 0 || pi === pillarFracs.length - 1;
+    for (let si = -1; si <= 1; si += 2) {
+      const px = si * 0.80;
+      addLathe(px, pz, [[waterY - 0.12, 0.115], [waterY + 0.04, 0.098], [deckY - 0.04, 0.088], [deckY + 0.02, 0.105]], 10, petalPillar, bridgeGlowW);
+      const postH = isEnd ? deckY + 0.74 : deckY + 0.62;
+      addLathe(px, pz, [[deckY + 0.02, 0.055], [postH - 0.04, 0.048], [postH, 0.062], [postH + 0.04, 0.022]], 8, petalRail, bridgeGlowW);
+      addMiniBlossom([px, postH + 0.05, pz], [si * 0.15, 1.0, 0], isEnd ? 0.16 : 0.12, pi + si, 0.82);
+      for (let rp = 0; rp < 5; rp++) {
+        const ra = (rp / 5) * 6.28318 + pi;
+        addSculptedPetal(px + Math.cos(ra) * 0.18, waterY + 0.018, pz + Math.sin(ra) * 0.18, 0.14, 0.10, ra, 0.05, [0.92, 0.48, 0.62], [1.0, 0.82, 0.89], 0.1);
+      }
+    }
+    addBox(0, deckY - 0.09, pz, 1.62, 0.08, 0.09, petalPillar, petalDeckSide, bridgeGlowW);
+  }
+
+  for (let i = 0; i < 180; i++) {
+    const t = rand();
+    const z = lerp(zStart + 0.15, zEnd - 0.15, t);
+    const onRail = i > 130;
+    const px = onRail ? (rand() < 0.5 ? -1 : 1) * (0.76 + (rand() - 0.5) * 0.18) : (rand() - 0.5) * 1.48;
+    const py = onRail ? deckY + 0.25 + rand() * 0.34 : deckY + 0.042 + rand() * 0.015;
+    const len = onRail ? 0.15 + rand() * 0.10 : 0.19 + rand() * 0.14;
+    const isDeep = rand() > 0.58;
+    const cB = isDeep ? [0.89, 0.38, 0.54] : [0.96, 0.60, 0.73];
+    const cT = isDeep ? [0.98, 0.68, 0.79] : [1.0, 0.85, 0.91];
+    addSculptedPetal(px, py, z, len, len * 0.72, rand() * 6.28, onRail ? (rand() - 0.5) * 0.7 : (rand() - 0.5) * 0.12, cB, cT, bridgeGlowW);
+  }
+  for (let i = 0; i < 22; i++) {
+    const t = (i + 0.5) / 22;
+    const z = lerp(zStart - 0.1, zEnd + 0.1, t);
+    const side = i % 2 === 0 ? -1 : 1;
+    addMiniBlossom([side * (0.78 + (rand() - 0.5) * 0.12), deckY + 0.44 + (rand() - 0.5) * 0.18, z], [side * 0.45, 0.85, 0], 0.12 + rand() * 0.05, rand(), 0.65 + rand() * 0.3);
+  }
+
+  // 10 Warm Glowing Water-Blossom Lanterns floating below BOTH sides of the bridge
+  for (let i = 0; i < 10; i++) {
+    const t = (i + 0.5) / 10;
+    const z = lerp(zStart - 0.25, zEnd + 0.25, t);
+    const side = i % 2 === 0 ? -1 : 1;
+    const gx = side * (1.38 + (i % 3) * 0.28);
+    addMiniBlossom([gx, waterY + 0.025, z], [0, 1, 0], 0.26, i * 0.85, 0.88);
+    addLathe(gx, z, [[waterY + 0.045, 0.04], [waterY + 0.095, 0.075], [waterY + 0.155, 0.062], [waterY + 0.185, 0.015]], 10, [1.0, 0.84, 0.58], 2.0);
+  }
+
+  // =========================================================================
+  // 3. IVORY GRAND PIANO + WAGASA UMBRELLA ON NAMBLEE ISLAND (clean & airy!)
+  // =========================================================================
+  const px0 = -2.35;
+  const pz0 = NAMBLEE_Z + 0.35;
+  const py0 = nambleeSurfaceY(Math.hypot(px0, pz0 - NAMBLEE_Z), Math.atan2(pz0 - NAMBLEE_Z, px0));
+  // Elevate wooden deck pad slightly above the island dome peak so grass never clips through
+  const baseY = py0 + 0.15;
+
+  const bodySide = [0.90, 0.86, 0.80];
+  const bodyTop = [0.96, 0.93, 0.88];
+  const brass = [0.82, 0.67, 0.36];
+  const ivory = [0.98, 0.96, 0.92];
+  const feltRed = [0.64, 0.20, 0.30];
+  const ebony = [0.14, 0.12, 0.13];
+  const benchPad = [0.70, 0.42, 0.48];
+  const woodDark = [0.30, 0.22, 0.17];
+  const lacquer = 0.80;
+
+  // Low circular wooden deck pad under the piano (buried deep at base, crisp top flush at baseY)
+  addLathe(px0, pz0, [[py0 - 0.16, 1.96], [baseY - 0.01, 1.96], [baseY, 1.90], [baseY, 0.02]], 28, [0.42, 0.32, 0.24], 0.06);
+
+  const outline = [
+    [-0.74, 0.56],
+    [-0.74, -0.52],
+    ...sampleB2([-0.74, -0.52], [-0.74, -1.28], [-0.08, -1.42], [0.22, -1.16], 10),
+    ...sampleB2([0.22, -1.16], [0.46, -0.94], [0.34, -0.46], [0.54, -0.14], 10),
+    ...sampleB2([0.54, -0.14], [0.68, 0.08], [0.74, 0.28], [0.74, 0.56], 6),
+    [0.74, 0.56],
+  ];
+
+  const addPianoExtruded = (pts, yBot, yTop, sCol, tCol, gloss, lidTilt = 0) => {
+    const n = pts.length;
+    mb.ensureCapacity(n * 8 + 4);
+    const ct = Math.cos(lidTilt);
+    const st = Math.sin(lidTilt);
+    const hx = -0.74;
+    const hy = yBot;
+    const mapP = (x, y, z) =>
+      lidTilt === 0
+        ? [px0 + x, y, pz0 + z]
+        : [px0 + hx + (x - hx) * ct - (y - hy) * st, hy + (x - hx) * st + (y - hy) * ct, pz0 + z];
+    const mapN = (nx, ny, nz) =>
+      lidTilt === 0 ? [nx, ny, nz] : v3.norm([nx * ct - ny * st, nx * st + ny * ct, nz]);
+
+    let cx = 0;
+    let cz = 0;
+    for (let i = 0; i < n; i++) {
+      cx += pts[i][0];
+      cz += pts[i][1];
+    }
+    cx /= n;
+    cz /= n;
+
+    const nT = mapN(0, 1, 0);
+    const nB = mapN(0, -1, 0);
+    const pTC = mapP(cx, yTop, cz);
+    const pBC = mapP(cx, yBot, cz);
+    const iTC = mb.addVertex(pTC[0], pTC[1], pTC[2], nT[0], nT[1], nT[2], tCol[0], tCol[1], tCol[2], gloss);
+    const iBC = mb.addVertex(pBC[0], pBC[1], pBC[2], nB[0], nB[1], nB[2], sCol[0], sCol[1], sCol[2], gloss * 0.6);
+
+    const tR = [];
+    const bR = [];
+    for (let i = 0; i < n; i++) {
+      const ptT = mapP(pts[i][0], yTop, pts[i][1]);
+      const ptB = mapP(pts[i][0], yBot, pts[i][1]);
+      tR.push(mb.addVertex(ptT[0], ptT[1], ptT[2], nT[0], nT[1], nT[2], tCol[0], tCol[1], tCol[2], gloss));
+      bR.push(mb.addVertex(ptB[0], ptB[1], ptB[2], nB[0], nB[1], nB[2], sCol[0], sCol[1], sCol[2], gloss * 0.6));
+    }
+    for (let i = 0; i < n; i++) {
+      const nx = (i + 1) % n;
+      mb.addTri(iTC, tR[nx], tR[i]);
+      mb.addTri(iBC, bR[i], bR[nx]);
+
+      const ex = pts[nx][0] - pts[i][0];
+      const ez = pts[nx][1] - pts[i][1];
+      const sn = mapN(ez, 0, -ex);
+      const a = mapP(pts[i][0], yBot, pts[i][1]);
+      const b = mapP(pts[nx][0], yBot, pts[nx][1]);
+      const c = mapP(pts[nx][0], yTop, pts[nx][1]);
+      const d = mapP(pts[i][0], yTop, pts[i][1]);
+      const ia = mb.addVertex(a[0], a[1], a[2], sn[0], sn[1], sn[2], sCol[0], sCol[1], sCol[2], gloss);
+      const ib = mb.addVertex(b[0], b[1], b[2], sn[0], sn[1], sn[2], sCol[0], sCol[1], sCol[2], gloss);
+      const ic = mb.addVertex(c[0], c[1], c[2], sn[0], sn[1], sn[2], sCol[0], sCol[1], sCol[2], gloss);
+      const id = mb.addVertex(d[0], d[1], d[2], sn[0], sn[1], sn[2], sCol[0], sCol[1], sCol[2], gloss);
+      mb.addTri(ia, ib, ic);
+      mb.addTri(ia, ic, id);
+    }
+  };
+
+  addPianoExtruded(outline, baseY + 0.72, baseY + 1.04, bodySide, brass, lacquer, 0);
+  addPianoExtruded(outline.map(([x, z]) => [x * 1.008, z * 1.008]), baseY + 0.715, baseY + 0.745, brass, brass, 0.85, 0);
+  addPianoExtruded(outline.map(([x, z]) => [x * 0.88, z * 0.88 - 0.02]), baseY + 1.03, baseY + 1.055, [0.56, 0.38, 0.24], [0.64, 0.44, 0.28], 0.32, 0);
+  addPianoExtruded(outline.map(([x, z]) => [x * 0.78, z * 0.78 - 0.05]), baseY + 1.055, baseY + 1.075, brass, [0.88, 0.74, 0.42], 0.78, 0);
+  for (let s = 0; s < 10; s++) {
+    const t = s / 9;
+    const sx = lerp(-0.48, 0.42, t);
+    const sLen = lerp(1.32, 0.56, t);
+    addBox(px0 + sx, baseY + 1.082, pz0 + 0.32 - sLen * 0.5, 0.008, 0.005, sLen, [0.92, 0.84, 0.62], null, 0.85);
+  }
+  const lidTilt = 0.52;
+  addPianoExtruded(outline, baseY + 1.05, baseY + 1.095, bodySide, bodyTop, lacquer, lidTilt);
+  addBox(px0 + 0.38, baseY + 1.36, pz0 + 0.10, 0.022, 0.66, 0.022, brass, brass, 0.9, 0, -0.22);
+
+  addBox(px0, baseY + 0.72, pz0 + 0.70, 1.48, 0.09, 0.36, bodySide, brass, lacquer);
+  addBox(px0 - 0.695, baseY + 0.81, pz0 + 0.70, 0.09, 0.13, 0.36, bodySide, bodyTop, lacquer);
+  addBox(px0 + 0.695, baseY + 0.81, pz0 + 0.70, 0.09, 0.13, 0.36, bodySide, bodyTop, lacquer);
+  addBox(px0, baseY + 0.91, pz0 + 0.54, 1.30, 0.14, 0.03, bodySide, bodyTop, lacquer, -0.18);
+  addBox(px0, baseY + 0.785, pz0 + 0.71, 1.30, 0.045, 0.30, ivory, [0.99, 0.98, 0.95], 0.45);
+  addBox(px0, baseY + 0.812, pz0 + 0.562, 1.30, 0.018, 0.024, feltRed, feltRed, 0.05);
+  const blackSlots = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 21, 22, 24, 25, 26];
+  for (let i = 0; i < blackSlots.length; i++) {
+    const bx = -0.60 + (blackSlots[i] / 27) * 1.20;
+    addBox(px0 + bx, baseY + 0.822, pz0 + 0.645, 0.024, 0.036, 0.165, ebony, [0.20, 0.18, 0.19], 0.55);
+  }
+  addBox(px0, baseY + 1.12, pz0 + 0.44, 0.76, 0.22, 0.018, brass, brass, 0.7, -0.26);
+  addBox(px0 - 0.13, baseY + 1.14, pz0 + 0.46, 0.23, 0.27, 0.008, ivory, ivory, 0.08, -0.26, 0.05, 0.08);
+  addBox(px0 + 0.13, baseY + 1.14, pz0 + 0.46, 0.23, 0.27, 0.008, ivory, ivory, 0.08, -0.26, -0.05, -0.08);
+
+  const legProf = [[baseY - 0.02, 0.032], [baseY + 0.05, 0.038], [baseY + 0.14, 0.044], [baseY + 0.42, 0.058], [baseY + 0.62, 0.068], [baseY + 0.68, 0.084], [baseY + 0.74, 0.082]];
+  const legPos = [[-0.56, 0.48], [0.56, 0.48], [-0.24, -1.08]];
+  for (let i = 0; i < legPos.length; i++) {
+    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], legProf, 10, bodySide, lacquer * 0.8);
+    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], [[baseY - 0.02, 0.036], [baseY + 0.06, 0.042]], 8, brass, 0.9);
+  }
+  addLathe(px0 - 0.085, pz0 + 0.26, [[baseY + 0.10, 0.018], [baseY + 0.72, 0.022]], 6, bodySide, lacquer);
+  addLathe(px0 + 0.085, pz0 + 0.26, [[baseY + 0.10, 0.018], [baseY + 0.72, 0.022]], 6, bodySide, lacquer);
+  addBox(px0, baseY + 0.11, pz0 + 0.26, 0.26, 0.065, 0.08, bodySide, brass, lacquer);
+  for (let i = -1; i <= 1; i++) {
+    addBox(px0 + i * 0.065, baseY + 0.10, pz0 + 0.34, 0.022, 0.016, 0.10, brass, brass, 0.9);
+  }
+
+  // Piano Bench
+  const bz = pz0 + 1.32;
+  const byaw = 0.12;
+  addBox(px0 + 0.05, baseY + 0.48, bz, 0.78, 0.085, 0.36, benchPad, benchPad, 0.12, 0, 0, byaw);
+  addBox(px0 + 0.05, baseY + 0.42, bz, 0.80, 0.06, 0.38, bodySide, brass, lacquer, 0, 0, byaw);
+  const bLegProf = [[baseY - 0.02, 0.020], [baseY + 0.20, 0.028], [baseY + 0.42, 0.036]];
+  const bOffs = [[-0.32, -0.14], [0.32, -0.14], [-0.32, 0.14], [0.32, 0.14]];
+  for (let i = 0; i < bOffs.length; i++) {
+    const [ox, oz] = bOffs[i];
+    addLathe(px0 + 0.05 + ox * Math.cos(byaw) - oz * Math.sin(byaw), bz + ox * Math.sin(byaw) + oz * Math.cos(byaw), bLegProf, 7, bodySide, lacquer * 0.75);
+  }
+
+  // Traditional Peach-Silk Paper Umbrella (Wagasa) leaning cleanly against a wooden post by the bench
+  const postX = px0 + 1.12;
+  const postZ = bz + 0.12;
+  addLathe(postX, postZ, [[baseY - 0.06, 0.072], [baseY + 0.56, 0.062]], 8, woodDark, 0.05);
+  const uFoot = [px0 + 0.68, baseY + 0.005, bz - 0.16];
+  const uLean = [postX - 0.06, baseY + 0.52, postZ - 0.06];
+  const uDir = v3.norm(v3.sub(uLean, uFoot));
+  const uTop = v3.add(uFoot, v3.scale(uDir, 1.04));
+  const uMid = v3.add(uFoot, v3.scale(uDir, 0.52));
+  const uBasis = makeBasis(uDir);
+  const addCylAlong = (a, b, r0, r1, col, wgt) => {
+    const cSegs = 7;
+    mb.ensureCapacity((cSegs + 1) * 2);
+    const d = v3.norm(v3.sub(b, a));
+    const bs = makeBasis(d);
+    const rA = [];
+    const rB = [];
+    for (let i = 0; i <= cSegs; i++) {
+      const ang = (i / cSegs) * Math.PI * 2;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const n = [bs.right[0] * ca + bs.fwd[0] * sa, bs.right[1] * ca + bs.fwd[1] * sa, bs.right[2] * ca + bs.fwd[2] * sa];
+      rA.push(mb.addVertex(a[0] + n[0] * r0, a[1] + n[1] * r0, a[2] + n[2] * r0, n[0], n[1], n[2], col[0], col[1], col[2], wgt));
+      rB.push(mb.addVertex(b[0] + n[0] * r1, b[1] + n[1] * r1, b[2] + n[2] * r1, n[0], n[1], n[2], col[0], col[1], col[2], wgt));
+    }
+    for (let i = 0; i < cSegs; i++) {
+      mb.addTri(rA[i], rB[i], rB[i + 1]);
+      mb.addTri(rA[i], rB[i + 1], rA[i + 1]);
+    }
+  };
+  addCylAlong(uFoot, v3.add(uTop, v3.scale(uDir, 0.08)), 0.015, 0.012, [0.58, 0.44, 0.24], 0.14);
+  const domeApex = v3.add(uTop, v3.scale(uDir, 0.04));
+  const domeRimCenter = v3.add(uTop, v3.scale(uDir, -0.18));
+  const ribs = 16;
+  mb.ensureCapacity(ribs * 4 + 4);
+  const iApex = mb.addVertex(domeApex[0], domeApex[1], domeApex[2], uDir[0], uDir[1], uDir[2], 0.97, 0.91, 0.86, 0.14);
+  const rimIdx = [];
+  for (let i = 0; i <= ribs; i++) {
+    const a = (i / ribs) * Math.PI * 2;
+    const radV = [uBasis.right[0] * Math.cos(a) + uBasis.fwd[0] * Math.sin(a), uBasis.right[1] * Math.cos(a) + uBasis.fwd[1] * Math.sin(a), uBasis.right[2] * Math.cos(a) + uBasis.fwd[2] * Math.sin(a)];
+    const pt = v3.add(domeRimCenter, v3.scale(radV, 0.62));
+    const col = i % 2 === 0 ? [0.91, 0.52, 0.62] : [0.95, 0.66, 0.74];
+    rimIdx.push(mb.addVertex(pt[0], pt[1], pt[2], uDir[0], uDir[1], uDir[2], col[0], col[1], col[2], 0.14));
+  }
+  for (let i = 0; i < ribs; i++) {
+    mb.addTri(iApex, rimIdx[i + 1], rimIdx[i]);
+  }
+  const strutHub = v3.add(uMid, v3.scale(uDir, 0.22));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const radV = [uBasis.right[0] * Math.cos(a) + uBasis.fwd[0] * Math.sin(a), uBasis.right[1] * Math.cos(a) + uBasis.fwd[1] * Math.sin(a), uBasis.right[2] * Math.cos(a) + uBasis.fwd[2] * Math.sin(a)];
+    addCylAlong(strutHub, v3.add(domeRimCenter, v3.scale(radV, 0.51)), 0.005, 0.004, [0.56, 0.42, 0.24], 0.1);
+  }
+
+  // Warm Glowing Paper Lanterns softly illuminating the Piano & Namblee shoreline at dusk & night
+  const nambleeLanterns = [
+    [px0 - 1.50, pz0 + 1.15, 0.95],
+    [px0 + 1.48, pz0 - 1.05, 0.85],
+    [3.8, NAMBLEE_Z + 3.2, 0.95],
+    [4.6, NAMBLEE_Z - 1.8, 0.90],
+    [0.2, NAMBLEE_Z - 5.2, 0.92],
+    [-4.6, NAMBLEE_Z - 2.2, 0.90],
+  ];
+  for (let i = 0; i < nambleeLanterns.length; i++) {
+    const [lx, lz, sc] = nambleeLanterns[i];
+    const ly = nambleeSurfaceY(Math.hypot(lx, lz - NAMBLEE_Z), Math.atan2(lz - NAMBLEE_Z, lx));
+    addLathe(lx, lz, [[ly - 0.02, 0.09 * sc], [ly + 0.02 * sc, 0.08 * sc]], 8, woodDark, 0.08);
+    addLathe(lx, lz, [[ly + 0.02 * sc, 0.08 * sc], [ly + 0.25 * sc, 0.095 * sc], [ly + 0.30 * sc, 0.05 * sc]], 10, [1.0, 0.84, 0.54], 2.0);
+    addLathe(lx, lz, [[ly + 0.29 * sc, 0.09 * sc], [ly + 0.34 * sc, 0.02 * sc]], 8, woodDark, 0.08);
+  }
+
+  // Subtle fallen peach petals across Namblee meadow + drifting ethereal petals above bridge & Namblee
+  for (let i = 0; i < 55; i++) {
+    const a = rand() * 6.28318;
+    const r = Math.pow(rand(), 0.72) * (NAMBLEE_R - 0.9);
+    const fx = Math.cos(a) * r;
+    const fz = NAMBLEE_Z + Math.sin(a) * r;
+    const fy = nambleeSurfaceY(r, a) + 0.015;
+    addSculptedPetal(fx, fy, fz, 0.11, 0.075, rand() * 6.28, 0.05, [0.95, 0.56, 0.70], [1.0, 0.84, 0.90], 0.05);
+  }
+  for (let i = 0; i < 48; i++) {
+    const onBridge = i < 30;
+    const pz = onBridge ? lerp(zStart, zEnd, rand()) : NAMBLEE_Z + (rand() - 0.5) * 11.5;
+    const px = onBridge ? (rand() - 0.5) * 3.4 : (rand() - 0.5) * 11.5;
+    const py = onBridge ? 0.12 + rand() * 1.55 : 0.55 + rand() * 2.2;
+    const len = 0.085 + rand() * 0.055;
+    addSculptedPetal(px, py, pz, len, len * 0.68, rand() * 6.28, (rand() - 0.5) * 1.3, [0.96, 0.60, 0.73], [1.0, 0.88, 0.93], -(0.45 + rand() * 0.55));
   }
 
   return mb.upload(gl);
@@ -1795,6 +2322,7 @@ export default function PeachTreeScene3D({
   isWatering = false,
   celebrateBurst = 0,
   autoRotate = true,
+  activeZone = "tree",
   flowerAnchorRefs,
 }) {
   const canvasRef = useRef(null);
@@ -1804,6 +2332,7 @@ export default function PeachTreeScene3D({
     stage: 1,
     microScale: 1.0,
     autoRotate: true,
+    activeZone: "tree",
     flowers: [],
   });
 
@@ -1819,7 +2348,8 @@ export default function PeachTreeScene3D({
     stateRef.current.stage = stageInfo.stage;
     stateRef.current.microScale = stageInfo.microScale;
     stateRef.current.autoRotate = autoRotate;
-  }, [stageInfo.stage, stageInfo.microScale, autoRotate]);
+    stateRef.current.activeZone = activeZone;
+  }, [stageInfo.stage, stageInfo.microScale, autoRotate, activeZone]);
 
   useEffect(() => {
     stateRef.current.flowers = currentFlowers;
@@ -2124,6 +2654,15 @@ export default function PeachTreeScene3D({
           p.x += push * 0.86 * bend;
           p.z += push * 0.52 * bend;
           p.y -= abs(push) * 0.28 * bend;
+        } else if (uMaterialMode > 6.5) {
+          // Mode 7: Ivory Grand Piano on Misty Pier — keep piano rigid, drift negative-weight petals softly in the breeze!
+          if (aWeight < -0.01) {
+            float drift = -aWeight;
+            float ph = p.x * 2.3 + p.z * 1.9 + p.y * 3.1;
+            p.x += sin(uTime * 1.15 + ph) * 0.16 * drift;
+            p.z += cos(uTime * 0.95 + ph * 0.8) * 0.14 * drift;
+            p.y += sin(uTime * 1.45 + ph * 1.3) * 0.09 * drift;
+          }
         } else {
           float breeze = sin(uTime * 1.45 + p.x * 1.7 + p.z * 1.3 + p.y * 0.8) * 0.042;
           float gust   = cos(uTime * 0.85 + p.x * 0.7 - p.z * 0.9) * 0.022;
@@ -2131,7 +2670,7 @@ export default function PeachTreeScene3D({
           p.z += (breeze * 0.65 - gust * 0.5) * aWeight;
         }
 
-        if (aWeight > 0.001 && (uMaterialMode < 4.5 || uMaterialMode > 5.5)) {
+        if (aWeight > 0.001 && (uMaterialMode < 4.5 || (uMaterialMode > 5.5 && uMaterialMode < 6.5))) {
           float heightFactor = 0.4 + 0.6 * smoothstep(0.15, 2.8, max(0.0, p.y));
           float twist = uSpinBend * aWeight * heightFactor;
           float ct = cos(twist);
@@ -2317,16 +2856,20 @@ export default function PeachTreeScene3D({
 
         // Mode 0 (Bark), Mode 2 (Island), Mode 5 (3D Grass), Mode 6 (Mossy Stones)
         vec3 base = vColor;
-        if (uMaterialMode > 1.5 && camDist < 19.0) {
+        if (uMaterialMode > 1.5 && uMaterialMode < 6.5 && camDist < 19.0) {
           float grain = fbm(vWorldPos.xz * 2.2 + vWorldPos.y * 1.2);
           float micro = snoise(vWorldPos.xz * 11.0) * 0.5 + 0.5;
           base *= 0.88 + grain * 0.20 + (micro - 0.5) * 0.05;
 
-          // Moss on top of sculpted river stones
-          if (uMaterialMode > 5.5) {
+          // Moss ONLY on top of sculpted river stones (Mode 6 — never leak onto Mode 7 piano/Namblee!)
+          if (uMaterialMode > 5.5 && uMaterialMode < 6.5) {
             float moss = smoothstep(0.48, 0.82, N.y) * smoothstep(0.35, 0.72, grain);
             base = mix(base, vec3(0.30, 0.45, 0.25), moss * 0.65);
           }
+        } else if (uMaterialMode > 6.5 && vWeight < 0.03 && vWeight >= 0.0 && camDist < 22.0) {
+          // Subtle painterly meadow grain ONLY on Namblee island grass (not on piano, umbrella, bridge, or lanterns)
+          float nGrain = fbm(vWorldPos.xz * 1.8);
+          base *= 0.91 + nGrain * 0.16;
         }
 
         float NdotL = dot(N, L);
@@ -2365,11 +2908,40 @@ export default function PeachTreeScene3D({
         }
 
         // Mode 6: Wet darkening at the base of shoreline river stones
-        if (uMaterialMode > 5.5) {
+        if (uMaterialMode > 5.5 && uMaterialMode < 6.5) {
           float wetStone = 1.0 - smoothstep(-0.15, -0.02, vWorldPos.y);
           lit *= mix(1.0, 0.66, wetStone * 0.85);
           vec3 Hs = normalize(L + V);
           lit += uSunColor * pow(max(dot(N, Hs), 0.0001), 28.0) * wetStone * 0.22;
+        }
+
+        // Mode 7: Ethereal Peach-Petal Bridge, Namblee Island, Ivory Piano & Glowing Lanterns
+        if (uMaterialMode > 6.5) {
+          float duskNight = clamp(uNightFactor + smoothstep(0.85, 0.35, uSunIntensity) * 0.65, 0.0, 1.0);
+          float lanternStrength = mix(0.0, 1.45, duskNight);
+          float dBridge = length(vWorldPos.xz - vec2(0.0, -8.8));
+          float dNamblee = length(vWorldPos.xz - vec2(0.0, ${NAMBLEE_Z.toFixed(1)}));
+          float warmPool = (exp(-dBridge * 0.24) * 0.85 + exp(-dNamblee * 0.16) * 0.65) * lanternStrength;
+
+          if (vWeight > 1.5) {
+            float flicker = 0.94 + 0.06 * sin(uFragTime * 7.2 + vWorldPos.z * 3.0);
+            lit = vColor * (1.08 + lanternStrength * 0.85) * flicker;
+          } else {
+            lit += vColor * vec3(1.0, 0.76, 0.44) * warmPool * 0.38;
+            if (vWeight > 1.05 && vWeight < 1.5) {
+              // Ethereal pink-pearl bridge illusion aura
+              float rim = pow(max(0.0001, 1.0 - max(0.0, dot(N, V))), 2.2);
+              float pulse = 0.88 + 0.12 * sin(uFragTime * 1.8 + vWorldPos.z * 0.9);
+              lit += vec3(1.0, 0.78, 0.88) * (rim * 0.38 + 0.08) * pulse * (0.55 + lanternStrength * 0.45);
+            } else if (vWeight > 0.12) {
+              vec3 R = reflect(-V, N);
+              vec3 skyRefl = sampleSky(R, L);
+              float fres = pow(max(0.0001, 1.0 - max(0.0, dot(N, V))), 3.2);
+              lit = mix(lit, skyRefl, fres * vWeight * 0.42);
+              vec3 Hp = normalize(L + V);
+              lit += uSunColor * pow(max(dot(N, Hp), 0.0001), 28.0 + vWeight * 44.0) * vWeight * 0.32;
+            }
+          }
         }
 
         // Mode 5: Translucent warm rim on 3D grass blades
@@ -2568,6 +3140,7 @@ export default function PeachTreeScene3D({
     const grassChunks = buildGrassTuftsMesh(gl, isLowPower);
     const horizonChunks = buildDistantHorizonAndIsletsMesh(gl, isLowPower);
     const waterChunks = buildLakeWaterMesh(gl);
+    const pianoChunks = buildLakeGrandPianoMesh(gl);
 
     const ambRand = mulberry32(7788);
     const AMB_COUNT = isLowPower ? 26 : 44;
@@ -2719,13 +3292,18 @@ export default function PeachTreeScene3D({
     let camAzimuth = 0.42;
     let camElevation = 0.42;
     let lastStageSeen = stateRef.current.stage;
+    let lastZoneSeen = stateRef.current.activeZone;
     let camDist = STAGE_VIEW_CONFIG[lastStageSeen - 1].camDist;
+    let camTargetX = 0.0;
     let camTargetY = STAGE_VIEW_CONFIG[lastStageSeen - 1].camTargetY;
+    let camTargetZ = 0.0;
 
     let targetAzimuth = camAzimuth;
     let targetElevation = camElevation;
     let targetDist = camDist;
+    let targetCamX = 0.0;
     let targetCamY = camTargetY;
+    let targetCamZ = 0.0;
 
     let windBend = 0.0;
     let windBendVel = 0.0;
@@ -2758,7 +3336,7 @@ export default function PeachTreeScene3D({
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         const delta = dist - lastPinchDist;
         lastPinchDist = dist;
-        targetDist = clamp(targetDist - delta * 0.015, 2.4, 15.0);
+        targetDist = clamp(targetDist - delta * 0.015, 2.4, 22.0);
       }
     };
 
@@ -2769,7 +3347,7 @@ export default function PeachTreeScene3D({
 
     const onWheel = (e) => {
       e.preventDefault();
-      targetDist = clamp(targetDist + e.deltaY * 0.0045, 2.4, 15.0);
+      targetDist = clamp(targetDist + e.deltaY * 0.0045, 2.4, 22.0);
     };
 
     canvas.addEventListener("pointerdown", onPointerDown);
@@ -2843,12 +3421,32 @@ export default function PeachTreeScene3D({
       gl.viewport(0, 0, canvas.width, canvas.height);
 
       const curStage = stateRef.current.stage;
+      const curZone = stateRef.current.activeZone;
       const viewCfg = STAGE_VIEW_CONFIG[curStage - 1];
       if (curStage !== lastStageSeen) {
         lastStageSeen = curStage;
-        targetDist = viewCfg.camDist;
-        targetCamY = viewCfg.camTargetY;
+        if (curZone === "tree") {
+          targetDist = viewCfg.camDist;
+          targetCamY = viewCfg.camTargetY;
+        }
         syncParticles(curStage, viewCfg);
+      }
+      if (curZone !== lastZoneSeen) {
+        lastZoneSeen = curZone;
+        if (curZone === "namblee") {
+          targetCamX = 0.0;
+          targetCamY = 1.0;
+          targetCamZ = NAMBLEE_Z;
+          targetDist = 11.8;
+          targetElevation = 0.28;
+          targetAzimuth = 0.56;
+        } else {
+          targetCamX = 0.0;
+          targetCamY = viewCfg.camTargetY;
+          targetCamZ = 0.0;
+          targetDist = viewCfg.camDist;
+          targetElevation = 0.42;
+        }
       }
 
       if (stateRef.current.autoRotate && !reduceMotion && pointers.size === 0) {
@@ -2856,10 +3454,13 @@ export default function PeachTreeScene3D({
       }
 
       const prevAz = camAzimuth;
+      const glideK = 1.0 - Math.exp(-4.5 * dt);
       camAzimuth = lerp(camAzimuth, targetAzimuth, 0.12);
       camElevation = lerp(camElevation, targetElevation, 0.12);
-      camDist = lerp(camDist, targetDist, 0.1);
-      camTargetY = lerp(camTargetY, targetCamY, 0.1);
+      camDist = lerp(camDist, targetDist, 0.09);
+      camTargetX = lerp(camTargetX, targetCamX, glideK);
+      camTargetY = lerp(camTargetY, targetCamY, glideK);
+      camTargetZ = lerp(camTargetZ, targetCamZ, glideK);
 
       const rawOmega = clamp((camAzimuth - prevAz) / Math.max(dt, 0.004), -8.5, 8.5);
       const isUserSpinning =
@@ -2887,9 +3488,9 @@ export default function PeachTreeScene3D({
       const effectiveCamDist = camDist * portraitPullback;
       const cosE = Math.cos(camElevation);
       const eye = [
-        Math.sin(camAzimuth) * cosE * effectiveCamDist,
+        camTargetX + Math.sin(camAzimuth) * cosE * effectiveCamDist,
         camTargetY + Math.sin(camElevation) * effectiveCamDist,
-        Math.cos(camAzimuth) * cosE * effectiveCamDist,
+        camTargetZ + Math.cos(camAzimuth) * cosE * effectiveCamDist,
       ];
 
       const baseFovy = Math.PI / 4.25;
@@ -2897,8 +3498,8 @@ export default function PeachTreeScene3D({
         aspect < 1.0
           ? 2.0 * Math.atan(Math.tan(baseFovy * 0.5) / Math.max(0.54, aspect * 0.92))
           : baseFovy;
-      const proj = mat4Perspective(fovy, aspect, 0.1, 140.0);
-      const view = mat4LookAt(eye, [0, camTargetY, 0], [0, 1, 0]);
+      const proj = mat4Perspective(fovy, aspect, 0.1, 180.0);
+      const view = mat4LookAt(eye, [camTargetX, camTargetY, camTargetZ], [0, 1, 0]);
       const mvp = mat4Multiply(proj, view);
 
       // Refresh Vietnam time-of-day mood every 15s (smoothly follows Asia/Ho_Chi_Minh)
@@ -2908,7 +3509,7 @@ export default function PeachTreeScene3D({
       }
       const mood = currentMood;
 
-      const camFwd = v3.norm(v3.sub([0, camTargetY, 0], eye));
+      const camFwd = v3.norm(v3.sub([camTargetX, camTargetY, camTargetZ], eye));
       const camRight = v3.norm(v3.cross(camFwd, [0, 1, 0]));
       const camUp = v3.cross(camRight, camFwd);
 
@@ -2995,6 +3596,10 @@ export default function PeachTreeScene3D({
 
       gl.uniform1f(sLoc.uMaterialMode, 4.0);
       drawChunks(horizonChunks);
+
+      // A2. Poetic 3D Ivory Grand Piano on Misty Wooden Pier + Wagasa Umbrella + Lanterns (mode 7)
+      gl.uniform1f(sLoc.uMaterialMode, 7.0);
+      drawChunks(pianoChunks);
 
       // B. Peach tree trunk & branches (mode 0) — 100% preserved 10 stages!
       gl.enable(gl.CULL_FACE);
@@ -3311,6 +3916,7 @@ export default function PeachTreeScene3D({
       disposeChunks(gl, grassChunks);
       disposeChunks(gl, horizonChunks);
       disposeChunks(gl, waterChunks);
+      disposeChunks(gl, pianoChunks);
       if (activeStageMeshes) {
         disposeChunks(gl, activeStageMeshes.barkChunks);
         disposeChunks(gl, activeStageMeshes.foliageChunks);

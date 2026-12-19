@@ -47,6 +47,7 @@ export default function HomePage() {
   const [modalInitialMode, setModalInitialMode] = useState("name");
 
   const [activeScrollBranch, setActiveScrollBranch] = useState(null);
+  const [activeZone, setActiveZone] = useState("tree");
   const [toast, setToast] = useState(null);
 
   const showToast = useCallback((message, type = "success") => {
@@ -355,6 +356,7 @@ export default function HomePage() {
         guestWaterCount={treeState.guestWaterCount || 0}
         streak={treeState.streak || 0}
         isAdminPage={false}
+        activeZone={activeZone}
         dbConfigWarning={dbConfigWarning}
       />
 
@@ -377,7 +379,7 @@ export default function HomePage() {
         )}
       </AnimatePresence>
 
-      {/* Centerpiece: 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân */}
+      {/* Centerpiece: 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân + Khu Namblee */}
       <PhoenixTreeStage
         totalCount={totalCount}
         branches={branches}
@@ -385,6 +387,8 @@ export default function HomePage() {
         isWatering={isWatering}
         celebrateBurst={celebrateBurst}
         disabledWater={isSubmitting || isLoading}
+        activeZone={activeZone}
+        onChangeZone={setActiveZone}
         onWaterClick={handleWaterButtonClick}
         onOpenScroll={handleOpenScroll}
         onClickMyBranch={handleClickMyBranch}
