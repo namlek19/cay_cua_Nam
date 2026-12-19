@@ -4,11 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
-import {
-  KeyRound,
-  ArrowLeft,
-  Delete,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 import TopHudBar from "@/components/TopHudBar";
 import PhoenixTreeStage from "@/components/PhoenixTreeStage";
 import BranchesDrawer from "@/components/BranchesDrawer";
@@ -20,6 +16,7 @@ export default function AdminPage() {
   const [verifiedPin, setVerifiedPin] = useState("");
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [pinError, setPinError] = useState("");
+  const [pinShakeKey, setPinShakeKey] = useState(0);
   const [isVerifying, setIsVerifying] = useState(false);
 
   const [treeState, setTreeState] = useState({
@@ -69,9 +66,11 @@ export default function AdminPage() {
 
         if (!res.ok || !data.ok) {
           if (!silent) {
-            setPinError(
-              data.error || "Mã PIN 6 số không chính xác! Vui lòng thử lại."
-            );
+            setPinError(data.error || "Mật mã không đúng");
+            setPinShakeKey((k) => k + 1);
+            setTimeout(() => {
+              setPinInput("");
+            }, 380);
           }
           if (typeof window !== "undefined") {
             sessionStorage.removeItem("cay_phuong_admin_pin");
@@ -133,25 +132,47 @@ export default function AdminPage() {
     }
   }, [verifyAdminPin]);
 
-  const handleDigitPress = (digit) => {
-    if (pinInput.length >= 6) return;
-    const nextPin = `${pinInput}${digit}`;
-    setPinInput(nextPin);
-    setPinError("");
-    if (nextPin.length === 6) {
-      verifyAdminPin(nextPin, false);
-    }
-  };
+  const handleDigitPress = useCallback(
+    (digit) => {
+      if (isVerifying) return;
+      setPinInput((prev) => {
+        if (prev.length >= 6) return prev;
+        const nextPin = `${prev}${digit}`;
+        setPinError("");
+        if (nextPin.length === 6) {
+          verifyAdminPin(nextPin, false);
+        }
+        return nextPin;
+      });
+    },
+    [isVerifying, verifyAdminPin]
+  );
 
-  const handleBackspace = () => {
+  const handleBackspace = useCallback(() => {
+    if (isVerifying) return;
     setPinInput((prev) => prev.slice(0, -1));
     setPinError("");
-  };
+  }, [isVerifying]);
 
-  const handlePinFormSubmit = (e) => {
-    e.preventDefault();
-    verifyAdminPin(pinInput, false);
-  };
+  // Direct PC keyboard support (0-9, Backspace, Escape) when on lock screen
+  useEffect(() => {
+    if (isUnlocked) return;
+    const onKeyDown = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        handleDigitPress(e.key);
+      } else if (e.key === "Backspace") {
+        e.preventDefault();
+        handleBackspace();
+      } else if (e.key === "Escape") {
+        setPinInput("");
+        setPinError("");
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isUnlocked, handleDigitPress, handleBackspace]);
 
   const handleOwnerWater = async () => {
     if (isSubmittingWater || isWatering || !verifiedPin) return;
@@ -285,146 +306,129 @@ export default function AdminPage() {
 
   return (
     <main className="relative h-[100dvh] w-screen overflow-hidden select-none">
-      {/* PIN Lock Screen Overlay when not unlocked */}
+      {/* iPhone Lock Screen style Passcode Overlay (tuned for iPhone 14 Plus & PC keyboard) */}
       <AnimatePresence>
         {!isUnlocked && (
           <motion.div
             key="admin-pin-lock"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-[#0e2236]/45 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] pt-[calc(1rem+env(safe-area-inset-top,0px))] backdrop-blur-md"
+            exit={{ opacity: 0, filter: "blur(8px)" }}
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#173654] via-[#1c4164] to-[#0f243a] px-6 pb-[calc(2.25rem+env(safe-area-inset-bottom,0px))] pt-[calc(3.5rem+env(safe-area-inset-top,0px))] text-white select-none"
           >
-            <motion.div
-              initial={{ scale: 0.96, y: 12, opacity: 0 }}
-              animate={{ scale: 1, y: 0, opacity: 1 }}
-              exit={{ scale: 0.96, y: 10, opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
-              className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#dfd1bc] bg-[#fbf6ec] p-6 text-[#35271f] shadow-[0_24px_60px_rgba(10,18,28,0.34)]"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-1.5 rounded-[20px] border border-[#bca587]/35"
-              />
-              <img
-                src="/assets/modal_peach_sprig.png"
-                alt=""
-                aria-hidden="true"
-                draggable={false}
-                className="pointer-events-none absolute -bottom-2 -right-2 h-24 w-24 select-none object-contain opacity-25"
-              />
+            {/* Subtle warm sakura-moon ambient glow */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_18%,rgba(244,165,190,0.16),transparent_55%)]"
+            />
 
-              <div className="relative z-10 mb-5 flex flex-col items-center text-center">
-                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#e6bcc9] bg-[#faedf1] text-[#c95477]">
-                  <KeyRound className="h-6 w-6" />
-                </div>
-                <h1 className="text-lg font-bold text-[#35271f] sm:text-xl">
-                  Khu Vườn Của Nam
-                </h1>
-                <p className="mt-1 text-xs text-[#746256]">
-                  Nhập PIN 6 số để mở khu vườn.
-                </p>
-              </div>
+            {/* Top: Lock icon, Title & 6 iOS Passcode Dots with authentic shake */}
+            <div className="relative z-10 mt-2 flex flex-col items-center sm:mt-4">
+              <Lock className="mb-3 h-4 w-4 text-white/70" />
+              <h1 className="text-[21px] font-medium tracking-wide text-white/95">
+                Nhập mật mã
+              </h1>
 
-              <form onSubmit={handlePinFormSubmit} className="relative z-10 space-y-4">
-                <div className="flex justify-center gap-2.5">
-                  {[0, 1, 2, 3, 4, 5].map((idx) => {
-                    const filled = idx < pinInput.length;
-                    return (
-                      <div
-                        key={idx}
-                        className={`flex h-10 w-10 items-center justify-center rounded-2xl border text-lg font-bold transition ${
-                          filled
-                            ? "border-[#e6bcc9] bg-[#faedf1] text-[#c95477]"
-                            : "border-[#dfd1bc] bg-[#f4ede0] text-[#9a887a]"
-                        }`}
-                      >
-                        {filled ? "•" : ""}
-                      </div>
-                    );
-                  })}
-                </div>
+              <motion.div
+                key={pinShakeKey}
+                animate={
+                  pinShakeKey > 0
+                    ? { x: [0, -14, 14, -10, 10, -5, 5, 0] }
+                    : { x: 0 }
+                }
+                transition={{ duration: 0.42, ease: "easeInOut" }}
+                className="mt-5 flex items-center justify-center gap-5"
+              >
+                {[0, 1, 2, 3, 4, 5].map((idx) => {
+                  const filled = idx < pinInput.length;
+                  return (
+                    <span
+                      key={idx}
+                      className={`h-3.5 w-3.5 rounded-full border-[1.5px] transition-all duration-150 ${
+                        filled
+                          ? "scale-105 border-white bg-white shadow-[0_0_10px_rgba(255,255,255,0.65)]"
+                          : "border-white/80 bg-transparent"
+                      }`}
+                    />
+                  );
+                })}
+              </motion.div>
 
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={pinInput}
-                  onChange={(e) => {
-                    const clean = e.target.value.replace(/\D/g, "").slice(0, 6);
-                    setPinInput(clean);
-                    setPinError("");
-                    if (clean.length === 6) {
-                      verifyAdminPin(clean, false);
-                    }
-                  }}
-                  placeholder="Nhập 6 số PIN"
-                  className="w-full rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] px-3.5 py-2.5 text-center text-xs text-[#35271f] placeholder-[#9a887a] outline-none transition focus:border-[#c95477] focus:bg-[#fffdf8]"
-                />
+              <p className="mt-3 min-h-[18px] text-center text-xs font-medium text-[#ffb6cc]">
+                {isVerifying ? "Đang mở khu vườn..." : pinError || "\u00A0"}
+              </p>
+            </div>
 
-                {pinError && (
-                  <p className="rounded-xl border border-[#e6bcc9] bg-[#faedf1] px-3 py-2 text-center text-xs font-semibold text-[#9e3556]">
-                    {pinError}
-                  </p>
-                )}
-
-                <div className="grid grid-cols-3 gap-2">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => handleDigitPress(num)}
-                      className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-base font-bold text-[#35271f] transition hover:bg-[#ebe1cf] active:scale-95"
-                    >
-                      {num}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPinInput("");
-                      setPinError("");
-                    }}
-                    className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-xs font-semibold text-[#746256] transition hover:bg-[#ebe1cf] active:scale-95"
-                  >
-                    Xóa hết
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDigitPress(0)}
-                    className="h-11 rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-base font-bold text-[#35271f] transition hover:bg-[#ebe1cf] active:scale-95"
-                  >
-                    0
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleBackspace}
-                    aria-label="Xóa 1 số"
-                    className="flex h-11 items-center justify-center rounded-2xl border border-[#dfd1bc] bg-[#f4ede0] text-[#746256] transition hover:bg-[#ebe1cf] active:scale-95"
-                  >
-                    <Delete className="h-4 w-4" />
-                  </button>
-                </div>
-
+            {/* Center: Authentic iPhone 14 Plus 3×4 Circular Keypad (78px circles, 24px gap) */}
+            <div className="relative z-10 my-auto grid grid-cols-3 gap-x-6 gap-y-4 sm:gap-x-7 sm:gap-y-4">
+              {[
+                { num: "1", sub: "\u00A0" },
+                { num: "2", sub: "ABC" },
+                { num: "3", sub: "DEF" },
+                { num: "4", sub: "GHI" },
+                { num: "5", sub: "JKL" },
+                { num: "6", sub: "MNO" },
+                { num: "7", sub: "PQRS" },
+                { num: "8", sub: "TUV" },
+                { num: "9", sub: "WXYZ" },
+              ].map((item) => (
                 <button
-                  type="submit"
-                  disabled={isVerifying || pinInput.length !== 6}
-                  className="w-full rounded-2xl bg-[#c95477] py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(185,68,102,0.25)] transition hover:bg-[#b34264] active:scale-[0.98] disabled:opacity-50"
+                  key={item.num}
+                  type="button"
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    handleDigitPress(item.num);
+                  }}
+                  className="flex h-[72px] w-[72px] touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.14] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[400px]:h-[78px] min-[400px]:w-[78px]"
                 >
-                  {isVerifying ? "Đang kiểm tra..." : "Mở khóa"}
+                  <span className="text-[34px] font-light leading-none tracking-tight">
+                    {item.num}
+                  </span>
+                  <span className="mt-1 text-[9.5px] font-semibold leading-none tracking-[0.2em] text-white/75">
+                    {item.sub}
+                  </span>
                 </button>
-              </form>
+              ))}
 
-              <div className="relative z-10 mt-4 flex items-center justify-center border-t border-[#dfd1bc]/70 pt-3">
-                <Link
-                  href="/"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#746256] transition hover:text-[#c95477]"
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Về trang khách
-                </Link>
-              </div>
-            </motion.div>
+              {/* Row 4: Centered 0 */}
+              <div aria-hidden="true" />
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  handleDigitPress("0");
+                }}
+                className="flex h-[72px] w-[72px] touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.14] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[400px]:h-[78px] min-[400px]:w-[78px]"
+              >
+                <span className="text-[34px] font-light leading-none tracking-tight">
+                  0
+                </span>
+              </button>
+              <div aria-hidden="true" />
+            </div>
+
+            {/* Bottom: Authentic iOS Left/Right whisper actions */}
+            <div className="relative z-10 flex w-full max-w-[290px] items-center justify-between px-2 text-[15px] font-medium text-white/90">
+              <Link
+                href="/"
+                className="py-2 transition hover:text-[#ffd6e4] active:opacity-60"
+              >
+                Trang khách
+              </Link>
+
+              <button
+                type="button"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  handleBackspace();
+                }}
+                disabled={pinInput.length === 0 || isVerifying}
+                className="py-2 transition hover:text-[#ffd6e4] active:opacity-60 disabled:opacity-0 focus:outline-none"
+              >
+                Xóa
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, RotateCw } from "lucide-react";
 import { playPianoNote } from "@/lib/pianoAudioEngine";
 
 const WHITE_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
@@ -28,6 +28,8 @@ const LABEL_BY_MIDI = Object.fromEntries(
 function NambleePianoDock({
   isOpen = false,
   onClose,
+  autoRotate = true,
+  onToggleAutoRotate,
   progressBarRef,
   isSongPlaying = false,
   externalNoteSignal = null,
@@ -228,16 +230,44 @@ function NambleePianoDock({
               </AnimatePresence>
             </div>
 
-            {/* Elegant Grand Piano Fallboard Pull-Tab to hide keyboard (music keeps playing!) */}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Ẩn bàn phím"
-              title="Ẩn bàn phím (Esc)"
-              className="group absolute -top-[25px] left-1/2 z-20 flex h-6 w-14 -translate-x-1/2 touch-manipulation items-center justify-center rounded-t-full border-x border-t border-[#c9a96e]/55 bg-[#fbf6ec]/75 text-[#7a6454] shadow-[0_-4px_14px_rgba(10,18,28,0.16)] backdrop-blur-md transition hover:bg-[#fbf6ec]/90 hover:text-[#c95477] active:scale-95 focus:outline-none sm:-top-[23px] sm:hover:-top-[25px]"
-            >
-              <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-y-0.5" />
-            </button>
+            {/* Elegant Grand Piano Fallboard Clasp: Auto-Rotate Toggle + Hide Keyboard */}
+            <div className="absolute -top-[25px] left-1/2 z-20 flex h-6 -translate-x-1/2 items-center overflow-hidden rounded-t-full border-x border-t border-[#c9a96e]/55 bg-[#fbf6ec]/75 shadow-[0_-4px_14px_rgba(10,18,28,0.16)] backdrop-blur-md sm:-top-[24px]">
+              {onToggleAutoRotate && (
+                <>
+                  <button
+                    type="button"
+                    onClick={onToggleAutoRotate}
+                    aria-pressed={autoRotate}
+                    aria-label={autoRotate ? "Tạm dừng xoay" : "Bật tự xoay"}
+                    title={autoRotate ? "Đang xoay — bấm để dừng" : "Đang dừng — bấm để xoay"}
+                    className={`flex h-full touch-manipulation items-center justify-center px-3 transition hover:bg-[#fbf6ec]/95 active:scale-90 focus:outline-none ${
+                      autoRotate
+                        ? "text-[#c95477]"
+                        : "text-[#8e7a6b] hover:text-[#4c3a30]"
+                    }`}
+                  >
+                    <RotateCw
+                      className={`h-3 w-3 transition-transform duration-300 ${
+                        autoRotate ? "animate-[spin_9s_linear_infinite]" : ""
+                      }`}
+                    />
+                  </button>
+                  <span
+                    aria-hidden="true"
+                    className="h-3 w-px bg-[#c9a96e]/45"
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Ẩn bàn phím"
+                title="Ẩn bàn phím (Esc)"
+                className="group flex h-full touch-manipulation items-center justify-center px-3.5 text-[#7a6454] transition hover:bg-[#fbf6ec]/95 hover:text-[#c95477] active:scale-90 focus:outline-none"
+              >
+                <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-y-0.5" />
+              </button>
+            </div>
 
             {/* Pure Translucent Giấy Dó & Antique-Brass Frame */}
             <div className="relative flex flex-col overflow-hidden rounded-[16px] border border-[#c9a96e]/50 bg-[#fbf6ec]/55 p-1.5 shadow-[0_18px_48px_rgba(10,18,28,0.28),inset_0_1px_0_rgba(255,255,255,0.65)] backdrop-blur-md sm:rounded-[20px] sm:p-2.5">

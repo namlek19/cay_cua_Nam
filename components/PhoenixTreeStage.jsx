@@ -850,6 +850,8 @@ export default function PhoenixTreeStage({
       <NambleePianoDock
         isOpen={isPianoOpen}
         onClose={() => setIsPianoOpen(false)}
+        autoRotate={autoRotate}
+        onToggleAutoRotate={() => setAutoRotate((prev) => !prev)}
         progressBarRef={pianoProgressRef}
         isSongPlaying={isSongPlaying}
         externalNoteSignal={externalNoteSignal}

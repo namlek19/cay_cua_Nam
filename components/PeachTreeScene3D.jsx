@@ -3660,7 +3660,6 @@ export default function PeachTreeScene3D({
 
       if (
         stateRef.current.autoRotate &&
-        !curPianoFocus &&
         !reduceMotion &&
         pointers.size === 0
       ) {
