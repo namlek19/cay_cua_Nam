@@ -38,6 +38,7 @@ export default function AdminPage() {
   const [celebrateBurst, setCelebrateBurst] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [activeScrollBranch, setActiveScrollBranch] = useState(null);
+  const [activeZone, setActiveZone] = useState("tree");
   const [togglingBranchId, setTogglingBranchId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -438,6 +439,7 @@ export default function AdminPage() {
             streak={treeState.streak || 0}
             isAdminPage={true}
             branchCount={branches.length}
+            activeZone={activeZone}
             onOpenBranchesDrawer={() => setIsDrawerOpen(true)}
             onLockGarden={handleLockGarden}
             dbConfigWarning={dbConfigWarning}
@@ -462,7 +464,7 @@ export default function AdminPage() {
             )}
           </AnimatePresence>
 
-          {/* 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân */}
+          {/* 10-Stage 3D Peach Tree, Bình Tưới & Hoa 3D trên sân + Khu Namblee */}
           <PhoenixTreeStage
             totalCount={totalCount}
             branches={branches}
@@ -470,6 +472,8 @@ export default function AdminPage() {
             isWatering={isWatering}
             celebrateBurst={celebrateBurst}
             disabledWater={isSubmittingWater}
+            activeZone={activeZone}
+            onChangeZone={setActiveZone}
             onWaterClick={handleOwnerWater}
             onOpenScroll={handleOpenScroll}
           />

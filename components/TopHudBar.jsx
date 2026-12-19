@@ -76,7 +76,7 @@ export default function TopHudBar({
           {/* Right: 3B Zero-Badge Gallery Data Columns (smoothly dissolves when entering Namblee zone) */}
           <div className="flex flex-col items-start sm:items-end">
             <AnimatePresence initial={false}>
-              {(activeZone === "tree" || isAdminPage) && (
+              {activeZone === "tree" && (
                 <motion.div
                   key="tree-hud-metrics"
                   initial={{ opacity: 0, y: -10, filter: "blur(6px)" }}
