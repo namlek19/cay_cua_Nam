@@ -17,8 +17,8 @@ const lora = Lora({
 });
 
 export const metadata = {
-  title: "Nam trồng cây",
-  description: "Cùng tưới nước chăm sóc cây của Nam lớn lên mỗi ngày.",
+  title: "Namblee",
+  description: "Khu vườn đào và không gian âm nhạc của Namblee.",
 };
 
 export const viewport = {

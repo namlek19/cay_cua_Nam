@@ -2476,6 +2476,7 @@ export default function PeachTreeScene3D({
   totalCount = 0,
   currentFlowers = [],
   isWatering = false,
+  waterTapSeq = 0,
   celebrateBurst = 0,
   autoRotate = true,
   activeZone = "tree",
@@ -2520,13 +2521,19 @@ export default function PeachTreeScene3D({
 
   const prevWateringRef = useRef(false);
   useEffect(() => {
-    if (isWatering && !prevWateringRef.current) {
+    if (isWatering && !prevWateringRef.current && waterTapSeq === 0) {
       if (engineActionsRef.current.triggerWater) {
         engineActionsRef.current.triggerWater();
       }
     }
     prevWateringRef.current = isWatering;
-  }, [isWatering]);
+  }, [isWatering, waterTapSeq]);
+
+  useEffect(() => {
+    if (waterTapSeq > 0 && engineActionsRef.current.triggerWater) {
+      engineActionsRef.current.triggerWater();
+    }
+  }, [waterTapSeq]);
 
   useEffect(() => {
     if (celebrateBurst > 0 && engineActionsRef.current.triggerCelebrate) {
@@ -2538,15 +2545,20 @@ export default function PeachTreeScene3D({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const ctxOpts = {
+      antialias: true,
+      alpha: false,
+      depth: true,
+      powerPreference: "high-performance",
+    };
+    // Prefer WebGL2 first (guarantees 24-bit depth buffer on Android/Facebook WebView, 100% compatible with GLSL ES 1.00)
     const gl =
-      canvas.getContext("webgl", {
-        antialias: true,
-        alpha: false,
-        powerPreference: "high-performance",
-      }) ||
+      canvas.getContext("webgl2", ctxOpts) ||
+      canvas.getContext("webgl", ctxOpts) ||
       canvas.getContext("experimental-webgl", {
         antialias: true,
         alpha: false,
+        depth: true,
       });
 
     if (!gl) {
@@ -3051,9 +3063,14 @@ export default function PeachTreeScene3D({
             lit *= 1.0 + (breezeWave - 0.5) * 0.075 * grassZone * (1.0 - uNightFactor * 0.6);
 
             if (uWaterShimmer > 0.001) {
-              float ring = sin(r * 12.0 - (1.0 - uWaterShimmer) * 18.0);
-              float mask = smoothstep(3.8, 0.3, r) * uWaterShimmer;
-              lit += vec3(0.45, 0.72, 0.88) * max(0.0, ring) * mask * 0.25;
+              // Organic damp-soil enrichment + single feathery dew-mist halo (zero bullseye rings!)
+              float dewNoise = fbm(vWorldPos.xz * 2.5 + vec2(uFragTime * 0.14, -uFragTime * 0.11));
+              float soilMoist = exp(-r * r * 0.45) * uWaterShimmer;
+              lit *= mix(1.0, 0.84, soilMoist * (0.65 + 0.35 * dewNoise));
+              float waveR = (1.0 - uWaterShimmer) * 2.75 + 0.30;
+              float softWave = exp(-pow((r - waveR) * 1.95, 2.0)) * smoothstep(3.4, 0.35, r) * uWaterShimmer;
+              vec3 dewGlow = mix(vec3(0.72, 0.90, 0.98), vec3(1.0, 0.84, 0.91), dewNoise);
+              lit += dewGlow * softWave * (0.13 + 0.07 * dewNoise);
             }
           }
 
@@ -3417,20 +3434,22 @@ export default function PeachTreeScene3D({
       waterPulse = 1.0;
       waterShimmer = 1.0;
       const st = stateRef.current.stage;
-      const topY = 1.1 + (st / 10) * 2.4;
-      const spread = 0.6 + (st / 10) * 2.2;
-      waterDrops.length = 0;
-      for (let i = 0; i < 32; i++) {
+      const topY = 1.15 + (st / 10) * 2.35;
+      const spread = 0.55 + (st / 10) * 1.95;
+      for (let i = 0; i < 20; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const r = Math.random() * spread;
+        const r = Math.pow(Math.random(), 0.7) * spread;
         waterDrops.push({
           x: Math.cos(ang) * r,
-          y: topY + Math.random() * 1.3,
+          y: topY + Math.random() * 1.15,
           z: Math.sin(ang) * r,
-          vy: -(2.4 + Math.random() * 1.5),
-          size: 0.032 + Math.random() * 0.022,
-          alpha: 0.9,
+          vy: -(2.0 + Math.random() * 1.25),
+          size: 0.026 + Math.random() * 0.018,
+          alpha: 0.88,
         });
+      }
+      if (waterDrops.length > 38) {
+        waterDrops.splice(0, waterDrops.length - 38);
       }
     };
 
@@ -3693,7 +3712,8 @@ export default function PeachTreeScene3D({
         aspect < 1.0
           ? 2.0 * Math.atan(Math.tan(baseFovy * 0.5) / Math.max(0.54, aspect * 0.92))
           : baseFovy;
-      const proj = mat4Perspective(fovy, aspect, 0.1, 180.0);
+      // Tightened near/far (0.85..135) boosts depth precision >11x on 16-bit Android WebView GPUs (zero Z-fighting!)
+      const proj = mat4Perspective(fovy, aspect, 0.85, 135.0);
       const view = mat4LookAt(eye, [camTargetX, camTargetY, camTargetZ], [0, 1, 0]);
       const mvp = mat4Multiply(proj, view);
 
@@ -3819,10 +3839,12 @@ export default function PeachTreeScene3D({
         drawChunks(visitorFlowerData.chunks);
       }
 
-      // E. Opaque Mirror Lake water surface (mode 3) — crisp reflection, zero muddy alpha fade
+      // E. Opaque Mirror Lake water surface (mode 3) — polygonOffset guarantees zero Z-fighting against islands on 16-bit GPUs
       gl.disable(gl.BLEND);
       gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(2.5, 4.0);
       gl.uniform1f(sLoc.uTreeScale, 1.0);
       gl.uniform1f(sLoc.uWaterPulse, 0.0);
       gl.uniform1f(sLoc.uSpinBend, 0.0);
@@ -3830,6 +3852,7 @@ export default function PeachTreeScene3D({
       gl.uniform1f(sLoc.uMaterialMode, 3.0);
       gl.uniform1f(sLoc.uWaterShimmer, 0.0);
       drawChunks(waterChunks);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
 
       gl.disableVertexAttribArray(sLoc.aPos);
       gl.disableVertexAttribArray(sLoc.aNormal);

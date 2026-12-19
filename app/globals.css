@@ -75,10 +75,6 @@ img {
   display: none;
 }
 
-.namblee-thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 224, 178, 0.32) transparent;
-}
 .namblee-thin-scroll::-webkit-scrollbar {
   width: 3px;
 }

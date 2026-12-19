@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import TopHudBar from "@/components/TopHudBar";
 import PhoenixTreeStage from "@/components/PhoenixTreeStage";
-import GuestWaterModal from "@/components/GuestWaterModal";
+import GuestSideNoteCard from "@/components/GuestSideNoteCard";
 import ScrollModal from "@/components/ScrollModal";
 import { getTreeStageInfo } from "@/lib/treeConfig";
 
@@ -40,15 +40,33 @@ export default function HomePage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [isWatering, setIsWatering] = useState(false);
+  const [waterTapSeq, setWaterTapSeq] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [celebrateBurst, setCelebrateBurst] = useState(0);
 
-  const [isWaterModalOpen, setIsWaterModalOpen] = useState(false);
-  const [modalInitialMode, setModalInitialMode] = useState("name");
+  const [isSideNoteOpen, setIsSideNoteOpen] = useState(false);
 
   const [activeScrollBranch, setActiveScrollBranch] = useState(null);
   const [activeZone, setActiveZone] = useState("tree");
   const [toast, setToast] = useState(null);
+
+  const pendingWaterRef = useRef(0);
+  const flushTimerRef = useRef(null);
+  const sideCardTimerRef = useRef(null);
+  const waterAnimTimerRef = useRef(null);
+  const flushingPromiseRef = useRef(null);
+  const myTodayNoteRef = useRef(null);
+
+  useEffect(() => {
+    myTodayNoteRef.current = myTodayNote;
+  }, [myTodayNote]);
+
+  // Hide side note card gracefully if user walks to Khu Namblee
+  useEffect(() => {
+    if (activeZone !== "tree") {
+      setIsSideNoteOpen(false);
+    }
+  }, [activeZone]);
 
   const showToast = useCallback((message, type = "success") => {
     setToast({ message, type });
@@ -117,8 +135,9 @@ export default function HomePage() {
     fetchTreeData();
   }, [fetchTreeData]);
 
-  const triggerWaterAnimation = (prevTotal, nextTotal) => {
+  const triggerWaterAnimation = useCallback((prevTotal, nextTotal) => {
     setIsWatering(true);
+    setWaterTapSeq((s) => s + 1);
 
     const prevStage = getTreeStageInfo(prevTotal).stage;
     const nextStage = getTreeStageInfo(nextTotal).stage;
@@ -133,137 +152,192 @@ export default function HomePage() {
       });
     }
 
-    setTimeout(() => {
+    if (waterAnimTimerRef.current) clearTimeout(waterAnimTimerRef.current);
+    waterAnimTimerRef.current = setTimeout(() => {
       setIsWatering(false);
-    }, 1700);
-  };
+    }, 680);
+  }, []);
 
-  // Khi ấn vào icon Bình tưới nước cạnh cây
-  const handleWaterButtonClick = async () => {
-    if (isSubmitting || isLoading) return;
+  // Flush batched watering taps to /api/water cleanly in 1 request
+  const flushPendingWater = useCallback(
+    async ({ useKeepalive = false } = {}) => {
+      if (flushTimerRef.current) {
+        clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
+      const countToSend = pendingWaterRef.current;
+      if (countToSend <= 0) {
+        if (flushingPromiseRef.current) await flushingPromiseRef.current;
+        return;
+      }
+      pendingWaterRef.current = 0;
+
+      let savedName = "";
+      let savedAnon = false;
+      const clientId = getOrCreateClientId();
+      if (typeof window !== "undefined") {
+        savedName = localStorage.getItem("cay_phuong_guest_name") || "";
+        savedAnon = localStorage.getItem("cay_phuong_guest_anon") === "true";
+      }
+
+      const task = (async () => {
+        try {
+          const res = await fetch("/api/water", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-client-id": clientId,
+            },
+            keepalive: useKeepalive,
+            body: JSON.stringify({
+              count: countToSend,
+              name: savedAnon ? null : savedName,
+              isAnonymous: savedAnon,
+              note: "",
+              isPublic: true,
+            }),
+          });
+          if (useKeepalive) return;
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            if (res.status === 429) {
+              syncTodayWaterCount(10, getLocalTodayVN());
+            }
+            return;
+          }
+
+          // Reconcile server state while preserving any extra taps made while in-flight
+          const extraInFlight = pendingWaterRef.current;
+          setTreeState({
+            ...data.treeState,
+            guestWaterCount: data.treeState.guestWaterCount + extraInFlight,
+            totalCount: data.treeState.totalCount + extraInFlight,
+          });
+          setBranches(data.branches || []);
+          setMyTodayNote(data.myTodayNote || null);
+          if (data.dbConfigWarning) setDbConfigWarning(data.dbConfigWarning);
+          const todayKey = data.todayVN || getLocalTodayVN();
+          syncTodayWaterCount(
+            Math.min(10, (data.myTodayWaterCount || 0) + extraInFlight),
+            todayKey
+          );
+        } catch {
+          // Restore unsent taps so user doesn't lose them on next tap
+          pendingWaterRef.current += countToSend;
+        }
+      })();
+
+      flushingPromiseRef.current = task;
+      await task;
+      if (flushingPromiseRef.current === task) {
+        flushingPromiseRef.current = null;
+      }
+    },
+    [syncTodayWaterCount]
+  );
+
+  // Flush any remaining taps if the visitor leaves or switches away from the page
+  useEffect(() => {
+    const onHide = () => {
+      if (pendingWaterRef.current > 0) {
+        flushPendingWater({ useKeepalive: true });
+      }
+    };
+    const onVisChange = () => {
+      if (document.visibilityState === "hidden") onHide();
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisChange);
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+      if (sideCardTimerRef.current) clearTimeout(sideCardTimerRef.current);
+      if (waterAnimTimerRef.current) clearTimeout(waterAnimTimerRef.current);
+    };
+  }, [flushPendingWater]);
+
+  // Optimistic instant 0ms watering + batched background DB sync + non-blocking translucent side card
+  const handleWaterButtonClick = () => {
+    if (isLoading) return;
 
     if (myTodayWaterCount >= 10) {
       showToast(
-        "Hôm nay bạn đã tưới đủ 10/10 lần, mai quay lại nhé!",
+        "Hôm nay bạn đã tưới đủ 10 lần, mai quay lại nhé!",
         "warning"
       );
       return;
     }
 
-    setIsSubmitting(true);
+    const todayKey = getLocalTodayVN();
     const prevTotal =
       (treeState.ownerWaterCount || 0) + (treeState.guestWaterCount || 0);
+    const nextTotal = prevTotal + 1;
+    const nextMyCount = Math.min(10, myTodayWaterCount + 1);
 
-    let savedName = "";
-    let savedAnon = false;
-    const clientId = getOrCreateClientId();
-    if (typeof window !== "undefined") {
-      savedName = localStorage.getItem("cay_phuong_guest_name") || "";
-      savedAnon = localStorage.getItem("cay_phuong_guest_anon") === "true";
+    // 1. Instant UI & 3D animation (0ms latency!)
+    setTreeState((prev) => ({
+      ...prev,
+      guestWaterCount: (prev.guestWaterCount || 0) + 1,
+      totalCount: nextTotal,
+    }));
+    syncTodayWaterCount(nextMyCount, todayKey);
+    triggerWaterAnimation(prevTotal, nextTotal);
+
+    // Optimistically update existing today's flower count right away
+    setBranches((prev) =>
+      prev.map((b) =>
+        b.isMineToday
+          ? { ...b, waterCountOnBranch: nextMyCount }
+          : b
+      )
+    );
+
+    // 2. Batch DB sync (flush immediately at 10, otherwise 850ms after last tap)
+    pendingWaterRef.current += 1;
+    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+    if (nextMyCount >= 10) {
+      flushPendingWater();
+    } else {
+      flushTimerRef.current = setTimeout(() => {
+        flushPendingWater();
+      }, 850);
     }
 
-    try {
-      const res = await fetch("/api/water", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-client-id": clientId,
-        },
-        body: JSON.stringify({
-          name: savedAnon ? null : savedName,
-          isAnonymous: savedAnon,
-          note: "",
-          isPublic: true,
-        }),
-      });
-      const data = await res.json();
+    // 3. Gently invite name/note via translucent side card AFTER pausing (never interrupts tap rhythm!)
+    const alreadyNotedLocal =
+      typeof window !== "undefined" &&
+      localStorage.getItem("cay_phuong_note_sent_date") === todayKey;
+    const alreadyAskedLocal =
+      typeof window !== "undefined" &&
+      localStorage.getItem("cay_phuong_asked_once_date") === todayKey;
 
-      if (!res.ok || !data.ok) {
-        if (res.status === 429) {
-          syncTodayWaterCount(10, getLocalTodayVN());
-        }
-        showToast(
-          data.error ||
-            "Hôm nay bạn đã tưới đủ 10/10 lần, mai quay lại nhé!",
-          "warning"
-        );
-        return;
-      }
-
-      setTreeState(data.treeState);
-      setBranches(data.branches || []);
-      setMyTodayNote(data.myTodayNote || null);
-      if (data.dbConfigWarning) setDbConfigWarning(data.dbConfigWarning);
-
-      const todayKey = data.todayVN || getLocalTodayVN();
-      syncTodayWaterCount(data.myTodayWaterCount, todayKey);
-      triggerWaterAnimation(prevTotal, data.treeState.totalCount);
-
-      const alreadyNotedLocal =
-        typeof window !== "undefined" &&
-        localStorage.getItem("cay_phuong_note_sent_date") === todayKey;
-
-      const alreadyAskedFirstTime =
-        typeof window !== "undefined" &&
-        localStorage.getItem("cay_phuong_asked_once_date") === todayKey;
-
-      // Lần tưới đầu tiên trong ngày: Hỏi tên luôn -> hỏi xong mới hiện cái hỏi có note không
-      if (
-        data.myTodayWaterCount === 1 &&
-        !data.myTodayNote?.hasNote &&
-        !alreadyNotedLocal &&
-        !alreadyAskedFirstTime
-      ) {
+    if (
+      !myTodayNoteRef.current?.hasNote &&
+      !alreadyNotedLocal &&
+      !alreadyAskedLocal
+    ) {
+      if (sideCardTimerRef.current) clearTimeout(sideCardTimerRef.current);
+      const delayMs = nextMyCount >= 10 ? 700 : 2100;
+      sideCardTimerRef.current = setTimeout(() => {
         if (typeof window !== "undefined") {
           localStorage.setItem("cay_phuong_asked_once_date", todayKey);
         }
-        setModalInitialMode("name");
-        setIsWaterModalOpen(true);
-      } else {
-        showToast("Đã tưới giúp Nam!", "success");
-      }
-    } catch {
-      showToast("Lỗi kết nối, vui lòng thử lại.", "error");
-    } finally {
-      setIsSubmitting(false);
+        setIsSideNoteOpen(true);
+      }, delayMs);
     }
   };
 
-  // Khi người dùng nghĩ lại và bấm vào bông hoa đỏ của mình để thêm/đổi tên, đổi ẩn danh, hoặc viết/sửa lời nhắn
+  // Khi người dùng bấm vào bông hoa phát sáng của mình để thêm/đổi tên hoặc lời nhắn
   const handleClickMyBranch = () => {
-    setModalInitialMode("form");
-    setIsWaterModalOpen(true);
-  };
-
-  const handleSaveNameOnly = async ({ name, isAnonymous }) => {
-    const clientId = getOrCreateClientId();
-    try {
-      const res = await fetch("/api/water", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          "x-client-id": clientId,
-        },
-        body: JSON.stringify({
-          name,
-          isAnonymous,
-          updateNameOnly: true,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.ok) {
-        setBranches(data.branches || []);
-        if (data.myTodayNote) {
-          setMyTodayNote(data.myTodayNote);
-        }
-      }
-    } catch {
-      // Ignore silent name update error
-    }
+    setIsSideNoteOpen(true);
   };
 
   const handleSaveNote = async ({ name, isAnonymous, note, isPublic }) => {
     setIsSubmitting(true);
+    // Ensure pending optimistic water taps are persisted before PUT updates the branch
+    await flushPendingWater();
     const clientId = getOrCreateClientId();
     try {
       const res = await fetch("/api/water", {
@@ -386,7 +460,9 @@ export default function HomePage() {
         isAdmin={false}
         isWatering={isWatering}
         celebrateBurst={celebrateBurst}
-        disabledWater={isSubmitting || isLoading}
+        disabledWater={isLoading}
+        myTodayWaterCount={myTodayWaterCount}
+        waterTapSeq={waterTapSeq}
         activeZone={activeZone}
         onChangeZone={setActiveZone}
         onWaterClick={handleWaterButtonClick}
@@ -394,15 +470,12 @@ export default function HomePage() {
         onClickMyBranch={handleClickMyBranch}
       />
 
-      {/* Pop-up hỏi tên -> hỏi có muốn note không -> Bảng để lại lời nhắn */}
-      <GuestWaterModal
-        isOpen={isWaterModalOpen}
-        initialMode={modalInitialMode}
-        existingNote={myTodayNote}
-        onClose={() => setIsWaterModalOpen(false)}
-        onSaveNameOnly={handleSaveNameOnly}
-        onSaveNote={handleSaveNote}
-        onDeleteNote={handleDeleteNote}
+      {/* Thẻ trong suốt ghi tên & lời nhắn nổi nhẹ bên cạnh cây (không che màn hình, vẫn tưới tiếp mượt mà) */}
+      <GuestSideNoteCard
+        isOpen={isSideNoteOpen && activeZone === "tree"}
+        existingData={myTodayNote}
+        onClose={() => setIsSideNoteOpen(false)}
+        onSave={handleSaveNote}
         isSubmitting={isSubmitting}
       />
 

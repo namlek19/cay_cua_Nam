@@ -24,6 +24,8 @@ export default function PhoenixTreeStage({
   isWatering = false,
   celebrateBurst = 0,
   disabledWater = false,
+  myTodayWaterCount = 0,
+  waterTapSeq = 0,
   activeZone = "tree",
   onChangeZone,
   onWaterClick,
@@ -295,6 +297,7 @@ export default function PhoenixTreeStage({
         totalCount={totalCount}
         currentFlowers={currentFlowers}
         isWatering={isWatering}
+        waterTapSeq={waterTapSeq}
         celebrateBurst={celebrateBurst}
         autoRotate={autoRotate}
         activeZone={activeZone}
@@ -439,9 +442,59 @@ export default function PhoenixTreeStage({
                 isExpanded ? "!z-50" : "hover:!z-50"
               }`}
             >
+              {/* Hào quang thở chậm & mượt quanh bông hoa hôm nay (fade-in/fade-out 2 lớp lệch pha, tuyệt đối không giật chu kì) */}
+              {!isAdmin && branch.isMineToday && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-full left-1/2 -mb-1 h-12 w-12 -translate-x-1/2"
+                >
+                  <motion.span
+                    animate={{
+                      scale: [0.74, 1.18, 1.56],
+                      opacity: [0, 0.6, 0],
+                    }}
+                    transition={{
+                      duration: 4.2,
+                      times: [0, 0.35, 1],
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-0 rounded-full border border-[#ffd6e4]/80 shadow-[0_0_16px_rgba(255,196,220,0.55)] will-change-transform"
+                  />
+                  <motion.span
+                    animate={{
+                      scale: [0.74, 1.18, 1.56],
+                      opacity: [0, 0.52, 0],
+                    }}
+                    transition={{
+                      duration: 4.2,
+                      times: [0, 0.35, 1],
+                      delay: 2.1,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-0 rounded-full border border-[#ffe4bd]/75 shadow-[0_0_14px_rgba(255,224,178,0.45)] will-change-transform"
+                  />
+                  <motion.span
+                    animate={{
+                      scale: [0.94, 1.08, 0.94],
+                      opacity: [0.2, 0.48, 0.2],
+                    }}
+                    transition={{
+                      duration: 3.8,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-1.5 rounded-full bg-[#ffdce9]/30 blur-[3px] will-change-transform"
+                  />
+                </div>
+              )}
+
               {/* Nhãn không khung nằm gọn dưới cuống/gốc hoa (không bao giờ che bông hoa phía trên) */}
               <div
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-white transition-colors duration-150 sm:text-xs ${
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition-colors duration-150 sm:text-xs ${
+                  !isAdmin && branch.isMineToday ? "text-[#ffe7bd]" : "text-white"
+                } ${
                   isExpanded
                     ? "bg-[#0e1826]/55 backdrop-blur-sm"
                     : "bg-transparent group-hover:bg-[#0e1826]/50 group-hover:backdrop-blur-sm"
@@ -572,24 +625,51 @@ export default function PhoenixTreeStage({
               animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: 12, scale: 0.9, filter: "blur(5px)" }}
               transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+              className="relative flex items-center justify-center"
             >
+              {/* Playful, whimsical sakura-pink watering count (1 2 3 4 ... — larger, rosy, no /10!) */}
+              {!isAdmin && myTodayWaterCount > 0 && (
+                <div className="pointer-events-none absolute -right-9 top-0.5 flex items-center justify-center sm:-right-12 sm:top-1">
+                  <AnimatePresence mode="popLayout">
+                    <motion.span
+                      key={myTodayWaterCount}
+                      initial={{ opacity: 0, y: 16, scale: 0.42, rotate: -14 }}
+                      animate={{
+                        opacity: 1,
+                        y: [16, -8, 0],
+                        scale: [0.45, 1.34, 0.95, 1],
+                        rotate: [-12, 8, -3, 0],
+                      }}
+                      exit={{ opacity: 0, y: -16, scale: 0.7 }}
+                      transition={{
+                        duration: 0.48,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="inline-block select-none bg-gradient-to-b from-[#ffeaf2] via-[#ff8ab8] to-[#e0467b] bg-clip-text text-3xl font-bold leading-none tabular-nums text-transparent drop-shadow-[0_3px_12px_rgba(224,70,123,0.62)] sm:text-4xl md:text-[42px]"
+                    >
+                      {myTodayWaterCount}
+                    </motion.span>
+                  </AnimatePresence>
+                </div>
+              )}
+
               <motion.button
                 type="button"
                 onClick={onWaterClick}
-                disabled={disabledWater || isWatering}
+                disabled={disabledWater}
                 title="Bấm để tưới nước cho cây"
-                whileHover={{ scale: 1.08, rotate: -8 }}
-                whileTap={{ scale: 0.92 }}
+                whileHover={{ scale: 1.07, rotate: -7 }}
+                whileTap={{ scale: 0.92, rotate: -20 }}
                 animate={
                   isWatering
                     ? {
-                        y: [-5, -45, -40, 0],
-                        x: [0, -24, -20, 0],
-                        rotate: [0, -32, -26, 0],
-                        scale: [1, 1.08, 1.05, 1],
+                        y: [0, -12, -8, 0],
+                        x: [0, -7, -4, 0],
+                        rotate: [0, -26, -18, 0],
+                        scale: [1, 1.06, 1.03, 1],
                       }
                     : {
-                        y: [0, -4, 0],
+                        y: [0, -3.5, 0],
                         x: 0,
                         rotate: 0,
                         scale: 1,
@@ -597,8 +677,8 @@ export default function PhoenixTreeStage({
                 }
                 transition={
                   isWatering
-                    ? { duration: 1.5, ease: "easeInOut" }
-                    : { duration: 2.4, repeat: Infinity, ease: "easeInOut" }
+                    ? { duration: 0.56, ease: [0.22, 1, 0.36, 1] }
+                    : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
                 }
                 className="pointer-events-auto relative flex cursor-pointer flex-col items-center focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -609,26 +689,87 @@ export default function PhoenixTreeStage({
                   className="h-20 w-20 object-contain drop-shadow-[0_10px_18px_rgba(6,16,28,0.45)] sm:h-24 sm:w-24 md:h-28 md:w-28"
                 />
 
+                {/* Redesigned watercolor-grade parabolic mist & shimmering dewdrops from the brass spout */}
                 <AnimatePresence>
                   {isWatering && (
-                    <div className="pointer-events-none absolute -bottom-5 -left-6 flex gap-1.5">
-                      {[0, 1, 2, 3, 4].map((dropIdx) => (
+                    <div
+                      key={waterTapSeq}
+                      className="pointer-events-none absolute -left-11 -top-2 h-24 w-20 overflow-visible sm:-left-12 sm:-top-1 sm:h-28 sm:w-24"
+                    >
+                      <svg
+                        viewBox="0 0 80 96"
+                        fill="none"
+                        className="h-full w-full overflow-visible"
+                      >
+                        <defs>
+                          <linearGradient
+                            id="dewStreamGrad"
+                            x1="74"
+                            y1="14"
+                            x2="10"
+                            y2="86"
+                            gradientUnits="userSpaceOnUse"
+                          >
+                            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.92" />
+                            <stop offset="55%" stopColor="#bae6fd" stopOpacity="0.72" />
+                            <stop offset="100%" stopColor="#ffd6e7" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        {[
+                          { d: "M72 18 Q42 12 16 74", w: 1.6, delay: 0 },
+                          { d: "M70 21 Q36 22 8 82", w: 1.2, delay: 0.05 },
+                          { d: "M73 23 Q46 28 24 88", w: 1.1, delay: 0.09 },
+                        ].map((arc, idx) => (
+                          <motion.path
+                            key={idx}
+                            d={arc.d}
+                            stroke="url(#dewStreamGrad)"
+                            strokeWidth={arc.w}
+                            strokeLinecap="round"
+                            strokeDasharray="6 6"
+                            initial={{ pathLength: 0, opacity: 0 }}
+                            animate={{
+                              pathLength: [0, 1],
+                              opacity: [0, 0.9, 0],
+                            }}
+                            transition={{
+                              duration: 0.62,
+                              delay: arc.delay,
+                              ease: [0.22, 0.8, 0.36, 1],
+                            }}
+                          />
+                        ))}
+                      </svg>
+
+                      {[
+                        { x: -16, y: 44, s: 5, c: "#e0f2fe", delay: 0.02 },
+                        { x: -30, y: 58, s: 4, c: "#ffffff", delay: 0.07 },
+                        { x: -8, y: 62, s: 4.5, c: "#bae6fd", delay: 0.1 },
+                        { x: -24, y: 74, s: 3.5, c: "#ffd6e7", delay: 0.14 },
+                        { x: -38, y: 68, s: 3, c: "#e0f2fe", delay: 0.11 },
+                        { x: -14, y: 78, s: 3.5, c: "#fff3d6", delay: 0.18 },
+                      ].map((drop, i) => (
                         <motion.span
-                          key={dropIdx}
-                          initial={{ opacity: 0, y: -8, x: 0, scale: 0.6 }}
+                          key={i}
+                          initial={{ opacity: 0, x: 56, y: 12, scale: 0.4 }}
                           animate={{
-                            opacity: [0, 1, 0.9, 0],
-                            y: [0, 34, 58],
-                            x: [-dropIdx * 4, -14 - dropIdx * 6],
-                            scale: [0.7, 1.1, 0.5],
+                            opacity: [0, 0.95, 0.75, 0],
+                            x: [56, 30 + drop.x * 0.5, 22 + drop.x],
+                            y: [12, 16 + drop.y * 0.45, 16 + drop.y],
+                            scale: [0.4, 1.15, 0.55],
                           }}
                           transition={{
-                            duration: 0.6,
-                            repeat: 2,
-                            delay: dropIdx * 0.1,
-                            ease: "easeIn",
+                            duration: 0.64,
+                            delay: drop.delay,
+                            ease: [0.2, 0.75, 0.35, 1],
                           }}
-                          className="block h-3 w-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(56,189,248,0.95)]"
+                          style={{
+                            width: drop.s,
+                            height: drop.s * 1.25,
+                            backgroundColor: drop.c,
+                            boxShadow: `0 0 8px ${drop.c}`,
+                          }}
+                          className="absolute left-0 top-0 block rounded-full"
                         />
                       ))}
                     </div>

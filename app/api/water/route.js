@@ -92,11 +92,12 @@ export async function POST(request) {
     body = {};
   }
 
-  const { name, isAnonymous, note, isPublic } = body;
+  const { name, isAnonymous, note, isPublic, count } = body;
+  const requestedCount = Math.max(1, Math.min(10, Math.floor(Number(count) || 1)));
 
   const cleanName =
     isAnonymous || !name?.trim() ? null : name.trim().slice(0, 40);
-  const cleanNote = note ? note.trim().slice(0, 500) : "";
+  const cleanNote = note ? note.trim().slice(0, 1000) : "";
   const cleanIsPublic = isPublic === false ? false : true;
 
   try {
@@ -124,9 +125,11 @@ export async function POST(request) {
       );
     }
 
+    const actualAdded = Math.max(1, Math.min(requestedCount, 10 - currentTodayCount));
+
     if (myTodayDocs.length > 0) {
       const keeper = myTodayDocs[0];
-      let mergedWater = currentTodayCount + 1;
+      let mergedWater = currentTodayCount + actualAdded;
       let existingNote = keeper.note || "";
       let existingName = keeper.name;
       let existingPublic = keeper.isPublic !== false;
@@ -180,7 +183,7 @@ export async function POST(request) {
         visitorHash,
         dateStr: todayVN,
         name: cleanName,
-        waterCountOnBranch: 1,
+        waterCountOnBranch: actualAdded,
         note: cleanNote,
         isPublic: cleanIsPublic,
         posX,
@@ -191,14 +194,14 @@ export async function POST(request) {
 
     const treeState = await TreeState.findOneAndUpdate(
       { key: "main_tree" },
-      { $inc: { guestWaterCount: 1 } },
+      { $inc: { guestWaterCount: actualAdded } },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
     applyDailyStreak(treeState, todayVN);
     await treeState.save();
 
     const allBranches = await Branch.find({}).sort({ createdAt: 1 }).lean();
-    const newTodayCount = Math.min(10, currentTodayCount + 1);
+    const newTodayCount = Math.min(10, currentTodayCount + actualAdded);
     const myTodayNote = extractMyTodayNote(allBranches, hashSet, todayVN);
 
     return NextResponse.json({
@@ -240,10 +243,12 @@ export async function POST(request) {
         );
       }
 
+      const actualAdded = Math.max(1, Math.min(requestedCount, 10 - currentTodayCount));
+
       if (myBranches.length > 0) {
         const keeper = myBranches[0];
         keeper.visitorHash = visitorHash;
-        keeper.waterCountOnBranch = currentTodayCount + 1;
+        keeper.waterCountOnBranch = currentTodayCount + actualAdded;
         if (!keeper.name && cleanName) keeper.name = cleanName;
         if ((!keeper.note || keeper.note.trim() === "") && cleanNote !== "") {
           keeper.note = cleanNote;
@@ -262,7 +267,7 @@ export async function POST(request) {
           visitorHash,
           dateStr: todayVN,
           name: cleanName,
-          waterCountOnBranch: 1,
+          waterCountOnBranch: actualAdded,
           note: cleanNote,
           isPublic: cleanIsPublic,
           posX,
@@ -271,7 +276,7 @@ export async function POST(request) {
         });
       }
 
-      fallback.treeState.guestWaterCount += 1;
+      fallback.treeState.guestWaterCount += actualAdded;
       applyDailyStreak(fallback.treeState, todayVN);
 
       const sortedBranches = [...fallback.branches].sort(
@@ -283,7 +288,7 @@ export async function POST(request) {
         ok: true,
         message: "Tưới nước thành công!",
         todayVN,
-        myTodayWaterCount: Math.min(10, currentTodayCount + 1),
+        myTodayWaterCount: Math.min(10, currentTodayCount + actualAdded),
         myTodayNote,
         treeState: {
           ...fallback.treeState,
@@ -329,7 +334,7 @@ export async function PUT(request) {
   const { name, isAnonymous, note, isPublic, updateNameOnly } = body;
   const cleanName =
     isAnonymous || !name?.trim() ? null : name.trim().slice(0, 40);
-  const cleanNote = typeof note === "string" ? note.trim().slice(0, 500) : "";
+  const cleanNote = typeof note === "string" ? note.trim().slice(0, 1000) : "";
   const cleanIsPublic = cleanNote ? (isPublic === false ? false : true) : true;
 
   try {
