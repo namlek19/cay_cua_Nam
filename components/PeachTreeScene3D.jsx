@@ -1161,26 +1161,119 @@ function buildLakeGrandPianoMesh(gl) {
   }
 
   // =========================================================================
-  // 3. IVORY GRAND PIANO + WAGASA UMBRELLA ON NAMBLEE ISLAND (clean & airy!)
+  // 3. HIGH-CRAFT IVORY GRAND PIANO (Maki-e Peach Blossom Lid) + PLANKED DECK + ANDON LANTERNS
   // =========================================================================
   const px0 = -2.35;
   const pz0 = NAMBLEE_Z + 0.35;
   const py0 = nambleeSurfaceY(Math.hypot(px0, pz0 - NAMBLEE_Z), Math.atan2(pz0 - NAMBLEE_Z, px0));
-  // Elevate wooden deck pad slightly above the island dome peak so grass never clips through
-  const baseY = py0 + 0.15;
+  // Ensure even the lower marble step clears the highest point of the gently domed Namblee meadow
+  const baseY = py0 + 0.21;
 
-  const bodySide = [0.90, 0.86, 0.80];
+  const bodySide = [0.91, 0.87, 0.81];
   const bodyTop = [0.96, 0.93, 0.88];
+  const bodyShade = [0.83, 0.78, 0.71];
   const brass = [0.82, 0.67, 0.36];
+  const brassBright = [0.90, 0.77, 0.48];
   const ivory = [0.98, 0.96, 0.92];
-  const feltRed = [0.64, 0.20, 0.30];
-  const ebony = [0.14, 0.12, 0.13];
-  const benchPad = [0.70, 0.42, 0.48];
-  const woodDark = [0.30, 0.22, 0.17];
-  const lacquer = 0.80;
+  const keyGap = [0.76, 0.71, 0.64];
+  const feltRed = [0.64, 0.18, 0.28];
+  const ebony = [0.13, 0.11, 0.12];
+  const benchPad = [0.72, 0.42, 0.49];
+  const benchPadHi = [0.78, 0.49, 0.56];
+  const woodDark = [0.28, 0.20, 0.16];
+  const woodMid = [0.40, 0.30, 0.22];
+  const woodHi = [0.48, 0.37, 0.28];
+  const lacquer = 0.82;
 
-  // Low circular wooden deck pad under the piano (buried deep at base, crisp top flush at baseY)
-  addLathe(px0, pz0, [[py0 - 0.16, 1.96], [baseY - 0.01, 1.96], [baseY, 1.90], [baseY, 0.02]], 28, [0.42, 0.32, 0.24], 0.06);
+  // A. Modern Poetic Architectural Dais: 2-Tier Honed Ivory Travertine + Mist-Slate Reveal + Antique Brass Inlay
+  // Clean museum-grade curves inspired by Kengo Kuma / Naoshima — elevates the ivory piano without visual clutter
+  const deckR = 2.08;
+  const stoneLowerSide = [0.76, 0.73, 0.69];
+  const stoneUpperSide = [0.82, 0.79, 0.75];
+  const stoneUpperTop = [0.92, 0.89, 0.85];
+  const slateReveal = [0.36, 0.39, 0.43]; // subtle dark mist-slate shadow reveal between tiers
+
+  // Lower architectural plinth (buried cleanly into sloped island grass so zero clipping)
+  addLathe(
+    px0,
+    pz0,
+    [
+      [py0 - 0.16, deckR + 0.26],
+      [baseY - 0.085, deckR + 0.26],
+      [baseY - 0.075, deckR + 0.22],
+      [baseY - 0.075, 0.02],
+    ],
+    44,
+    stoneLowerSide,
+    0.22
+  );
+  // Subtle recessed dark mist-slate shadow reveal ring (gives crisp modern floating-step look!)
+  addLathe(
+    px0,
+    pz0,
+    [
+      [baseY - 0.075, deckR - 0.01],
+      [baseY - 0.032, deckR - 0.01],
+      [baseY - 0.032, 0.02],
+    ],
+    44,
+    slateReveal,
+    0.18
+  );
+  // Upper honed ivory-travertine main stage (beveled edge + soft satin stone sheen)
+  addLathe(
+    px0,
+    pz0,
+    [
+      [baseY - 0.035, deckR + 0.02],
+      [baseY - 0.008, deckR + 0.02],
+      [baseY, deckR - 0.02],
+      [baseY, 0.02],
+    ],
+    44,
+    stoneUpperSide,
+    0.24
+  );
+  // Crisp top honed travertine surface cap with delicate warm-cream tone
+  addLathe(
+    px0,
+    pz0,
+    [
+      [baseY + 0.001, deckR - 0.03],
+      [baseY + 0.004, deckR - 0.03],
+      [baseY + 0.004, 0.01],
+    ],
+    44,
+    stoneUpperTop,
+    0.26
+  );
+  // Ultra-slim double antique-brass architectural inlay rings flush on the stone terrace
+  addLathe(
+    px0,
+    pz0,
+    [
+      [baseY + 0.004, deckR - 0.09],
+      [baseY + 0.008, deckR - 0.09],
+      [baseY + 0.008, deckR - 0.125],
+      [baseY + 0.004, deckR - 0.125],
+    ],
+    44,
+    brass,
+    0.84
+  );
+  addLathe(
+    px0,
+    pz0,
+    [
+      [baseY + 0.004, deckR - 0.18],
+      [baseY + 0.007, deckR - 0.18],
+      [baseY + 0.007, deckR - 0.198],
+      [baseY + 0.004, deckR - 0.198],
+    ],
+    44,
+    brassBright,
+    0.84
+  );
 
   const outline = [
     [-0.74, 0.56],
@@ -1191,19 +1284,22 @@ function buildLakeGrandPianoMesh(gl) {
     [0.74, 0.56],
   ];
 
-  const addPianoExtruded = (pts, yBot, yTop, sCol, tCol, gloss, lidTilt = 0) => {
+  const lidTilt = 0.52;
+  const lidHingeY = baseY + 1.055;
+
+  const addPianoExtruded = (pts, yBot, yTop, sCol, tCol, gloss, tilt = 0) => {
     const n = pts.length;
     mb.ensureCapacity(n * 8 + 4);
-    const ct = Math.cos(lidTilt);
-    const st = Math.sin(lidTilt);
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
     const hx = -0.74;
     const hy = yBot;
     const mapP = (x, y, z) =>
-      lidTilt === 0
+      tilt === 0
         ? [px0 + x, y, pz0 + z]
         : [px0 + hx + (x - hx) * ct - (y - hy) * st, hy + (x - hx) * st + (y - hy) * ct, pz0 + z];
     const mapN = (nx, ny, nz) =>
-      lidTilt === 0 ? [nx, ny, nz] : v3.norm([nx * ct - ny * st, nx * st + ny * ct, nz]);
+      tilt === 0 ? [nx, ny, nz] : v3.norm([nx * ct - ny * st, nx * st + ny * ct, nz]);
 
     let cx = 0;
     let cz = 0;
@@ -1250,66 +1346,101 @@ function buildLakeGrandPianoMesh(gl) {
     }
   };
 
-  addPianoExtruded(outline, baseY + 0.72, baseY + 1.04, bodySide, brass, lacquer, 0);
-  addPianoExtruded(outline.map(([x, z]) => [x * 1.008, z * 1.008]), baseY + 0.715, baseY + 0.745, brass, brass, 0.85, 0);
+  // B. Sculpted 3-tier Grand Piano Rim (beveled moldings + golden harp + criss-cross strings)
+  addPianoExtruded(outline.map(([x, z]) => [x * 1.015, z * 1.015]), baseY + 0.71, baseY + 0.745, brass, brassBright, 0.88, 0);
+  addPianoExtruded(outline, baseY + 0.745, baseY + 1.02, bodySide, bodyShade, lacquer, 0);
+  addPianoExtruded(outline.map(([x, z]) => [x * 1.012, z * 1.012]), baseY + 1.02, baseY + 1.048, bodyTop, brass, 0.85, 0);
   addPianoExtruded(outline.map(([x, z]) => [x * 0.88, z * 0.88 - 0.02]), baseY + 1.03, baseY + 1.055, [0.56, 0.38, 0.24], [0.64, 0.44, 0.28], 0.32, 0);
-  addPianoExtruded(outline.map(([x, z]) => [x * 0.78, z * 0.78 - 0.05]), baseY + 1.055, baseY + 1.075, brass, [0.88, 0.74, 0.42], 0.78, 0);
-  for (let s = 0; s < 10; s++) {
-    const t = s / 9;
-    const sx = lerp(-0.48, 0.42, t);
+  addPianoExtruded(outline.map(([x, z]) => [x * 0.78, z * 0.78 - 0.05]), baseY + 1.055, baseY + 1.075, brass, brassBright, 0.82, 0);
+  for (let s = 0; s < 12; s++) {
+    const t = s / 11;
+    const sx = lerp(-0.48, 0.44, t);
     const sLen = lerp(1.32, 0.56, t);
-    addBox(px0 + sx, baseY + 1.082, pz0 + 0.32 - sLen * 0.5, 0.008, 0.005, sLen, [0.92, 0.84, 0.62], null, 0.85);
+    addBox(px0 + sx, baseY + 1.082, pz0 + 0.32 - sLen * 0.5, 0.007, 0.005, sLen, [0.92, 0.84, 0.62], null, 0.85);
   }
-  const lidTilt = 0.52;
-  addPianoExtruded(outline, baseY + 1.05, baseY + 1.095, bodySide, bodyTop, lacquer, lidTilt);
-  addBox(px0 + 0.38, baseY + 1.36, pz0 + 0.10, 0.022, 0.66, 0.022, brass, brass, 0.9, 0, -0.22);
+  for (let s = 0; s < 4; s++) {
+    addBox(px0 - 0.18 + s * 0.06, baseY + 1.090, pz0 - 0.32, 0.009, 0.005, 1.18, [0.76, 0.46, 0.28], null, 0.8, 0, 0, -0.34);
+  }
 
-  addBox(px0, baseY + 0.72, pz0 + 0.70, 1.48, 0.09, 0.36, bodySide, brass, lacquer);
-  addBox(px0 - 0.695, baseY + 0.81, pz0 + 0.70, 0.09, 0.13, 0.36, bodySide, bodyTop, lacquer);
-  addBox(px0 + 0.695, baseY + 0.81, pz0 + 0.70, 0.09, 0.13, 0.36, bodySide, bodyTop, lacquer);
-  addBox(px0, baseY + 0.91, pz0 + 0.54, 1.30, 0.14, 0.03, bodySide, bodyTop, lacquer, -0.18);
-  addBox(px0, baseY + 0.785, pz0 + 0.71, 1.30, 0.045, 0.30, ivory, [0.99, 0.98, 0.95], 0.45);
+  // C. Open Grand Lid with Beveled Rim (weight = 0.96 triggers soft painterly sakura-silk veining in fragment shader!)
+  addPianoExtruded(outline, lidHingeY, lidHingeY + 0.042, bodyShade, bodyTop, 0.96, lidTilt);
+  // Slender brass prop stick + hinge accents
+  addBox(px0 + 0.38, baseY + 1.36, pz0 + 0.10, 0.020, 0.66, 0.020, brass, brassBright, 0.90, 0, -0.22);
+  addBox(px0 - 0.74, baseY + 1.055, pz0 + 0.18, 0.032, 0.024, 0.08, brass, brassBright, 0.88);
+  addBox(px0 - 0.74, baseY + 1.055, pz0 - 0.48, 0.032, 0.024, 0.08, brass, brassBright, 0.88);
+
+  // D. Detailed Keybed, Sculpted Cheeks, Crisp White Key Dividers & 20 Ebony Black Keys
+  addBox(px0, baseY + 0.715, pz0 + 0.70, 1.48, 0.085, 0.36, bodySide, brass, lacquer);
+  addBox(px0 - 0.695, baseY + 0.805, pz0 + 0.70, 0.088, 0.13, 0.36, bodySide, bodyTop, lacquer);
+  addBox(px0 + 0.695, baseY + 0.805, pz0 + 0.70, 0.088, 0.13, 0.36, bodySide, bodyTop, lacquer);
+  addBox(px0, baseY + 0.915, pz0 + 0.54, 1.30, 0.145, 0.028, bodySide, bodyTop, lacquer, -0.18);
+  addBox(px0, baseY + 0.785, pz0 + 0.71, 1.30, 0.044, 0.30, ivory, [0.99, 0.98, 0.95], 0.45);
+  // Crisp thin key-gap dividers across the white keys so it reads as a real piano, not a flat bar!
+  for (let k = 1; k < 28; k++) {
+    const kx = -0.64 + (k / 28) * 1.28;
+    addBox(px0 + kx, baseY + 0.808, pz0 + 0.71, 0.004, 0.004, 0.295, keyGap, keyGap, 0.1);
+  }
   addBox(px0, baseY + 0.812, pz0 + 0.562, 1.30, 0.018, 0.024, feltRed, feltRed, 0.05);
   const blackSlots = [0, 1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 21, 22, 24, 25, 26];
   for (let i = 0; i < blackSlots.length; i++) {
     const bx = -0.60 + (blackSlots[i] / 27) * 1.20;
     addBox(px0 + bx, baseY + 0.822, pz0 + 0.645, 0.024, 0.036, 0.165, ebony, [0.20, 0.18, 0.19], 0.55);
   }
-  addBox(px0, baseY + 1.12, pz0 + 0.44, 0.76, 0.22, 0.018, brass, brass, 0.7, -0.26);
+  // Sculpted Music Desk + Open Sheet Music with delicate ink staff lines
+  addBox(px0, baseY + 1.12, pz0 + 0.44, 0.76, 0.22, 0.016, brass, brassBright, 0.75, -0.26);
   addBox(px0 - 0.13, baseY + 1.14, pz0 + 0.46, 0.23, 0.27, 0.008, ivory, ivory, 0.08, -0.26, 0.05, 0.08);
   addBox(px0 + 0.13, baseY + 1.14, pz0 + 0.46, 0.23, 0.27, 0.008, ivory, ivory, 0.08, -0.26, -0.05, -0.08);
+  for (let ln = 0; ln < 4; ln++) {
+    const ly = baseY + 1.07 + ln * 0.045;
+    addBox(px0 - 0.13, ly, pz0 + 0.478 - ln * 0.012, 0.17, 0.005, 0.004, [0.48, 0.42, 0.38], null, 0.05, -0.26, 0.05, 0.08);
+    addBox(px0 + 0.13, ly, pz0 + 0.478 - ln * 0.012, 0.17, 0.005, 0.004, [0.48, 0.42, 0.38], null, 0.05, -0.26, -0.05, -0.08);
+  }
 
-  const legProf = [[baseY - 0.02, 0.032], [baseY + 0.05, 0.038], [baseY + 0.14, 0.044], [baseY + 0.42, 0.058], [baseY + 0.62, 0.068], [baseY + 0.68, 0.084], [baseY + 0.74, 0.082]];
+  // E. Classical Steinway-Style Turned Legs with Brass Collar & Casters
+  const legProf = [
+    [baseY, 0.024],
+    [baseY + 0.04, 0.034],
+    [baseY + 0.09, 0.040],
+    [baseY + 0.15, 0.036],
+    [baseY + 0.46, 0.056],
+    [baseY + 0.62, 0.064],
+    [baseY + 0.66, 0.084],
+    [baseY + 0.72, 0.080],
+  ];
   const legPos = [[-0.56, 0.48], [0.56, 0.48], [-0.24, -1.08]];
   for (let i = 0; i < legPos.length; i++) {
-    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], legProf, 10, bodySide, lacquer * 0.8);
-    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], [[baseY - 0.02, 0.036], [baseY + 0.06, 0.042]], 8, brass, 0.9);
+    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], legProf, 12, bodySide, lacquer * 0.85);
+    addLathe(px0 + legPos[i][0], pz0 + legPos[i][1], [[baseY, 0.030], [baseY + 0.075, 0.042]], 10, brass, 0.92);
   }
-  addLathe(px0 - 0.085, pz0 + 0.26, [[baseY + 0.10, 0.018], [baseY + 0.72, 0.022]], 6, bodySide, lacquer);
-  addLathe(px0 + 0.085, pz0 + 0.26, [[baseY + 0.10, 0.018], [baseY + 0.72, 0.022]], 6, bodySide, lacquer);
-  addBox(px0, baseY + 0.11, pz0 + 0.26, 0.26, 0.065, 0.08, bodySide, brass, lacquer);
+  addLathe(px0 - 0.085, pz0 + 0.26, [[baseY + 0.10, 0.017], [baseY + 0.72, 0.021]], 7, bodySide, lacquer);
+  addLathe(px0 + 0.085, pz0 + 0.26, [[baseY + 0.10, 0.017], [baseY + 0.72, 0.021]], 7, bodySide, lacquer);
+  addBox(px0, baseY + 0.11, pz0 + 0.26, 0.26, 0.062, 0.078, bodySide, brass, lacquer);
   for (let i = -1; i <= 1; i++) {
-    addBox(px0 + i * 0.065, baseY + 0.10, pz0 + 0.34, 0.022, 0.016, 0.10, brass, brass, 0.9);
+    addBox(px0 + i * 0.065, baseY + 0.10, pz0 + 0.34, 0.022, 0.016, 0.10, brass, brassBright, 0.92);
   }
 
-  // Piano Bench
+  // F. Sculpted Piano Bench with Beveled Tufted Cushion + Brass Trim + Turned Tapered Legs
   const bz = pz0 + 1.32;
   const byaw = 0.12;
-  addBox(px0 + 0.05, baseY + 0.48, bz, 0.78, 0.085, 0.36, benchPad, benchPad, 0.12, 0, 0, byaw);
-  addBox(px0 + 0.05, baseY + 0.42, bz, 0.80, 0.06, 0.38, bodySide, brass, lacquer, 0, 0, byaw);
-  const bLegProf = [[baseY - 0.02, 0.020], [baseY + 0.20, 0.028], [baseY + 0.42, 0.036]];
+  addBox(px0 + 0.05, baseY + 0.495, bz, 0.74, 0.052, 0.33, benchPad, benchPadHi, 0.15, 0, 0, byaw);
+  addBox(px0 + 0.05, baseY + 0.455, bz, 0.79, 0.036, 0.37, benchPad, benchPad, 0.12, 0, 0, byaw);
+  addBox(px0 + 0.05, baseY + 0.415, bz, 0.80, 0.052, 0.38, bodySide, brass, lacquer, 0, 0, byaw);
+  const bLegProf = [[baseY, 0.018], [baseY + 0.05, 0.022], [baseY + 0.24, 0.028], [baseY + 0.41, 0.036]];
   const bOffs = [[-0.32, -0.14], [0.32, -0.14], [-0.32, 0.14], [0.32, 0.14]];
   for (let i = 0; i < bOffs.length; i++) {
     const [ox, oz] = bOffs[i];
-    addLathe(px0 + 0.05 + ox * Math.cos(byaw) - oz * Math.sin(byaw), bz + ox * Math.sin(byaw) + oz * Math.cos(byaw), bLegProf, 7, bodySide, lacquer * 0.75);
+    const lx = px0 + 0.05 + ox * Math.cos(byaw) - oz * Math.sin(byaw);
+    const lz = bz + ox * Math.sin(byaw) + oz * Math.cos(byaw);
+    addLathe(lx, lz, bLegProf, 8, bodySide, lacquer * 0.8);
+    addLathe(lx, lz, [[baseY, 0.021], [baseY + 0.045, 0.024]], 8, brass, 0.9);
   }
 
-  // Traditional Peach-Silk Paper Umbrella (Wagasa) leaning cleanly against a wooden post by the bench
+  // G. Traditional Peach-Silk Paper Umbrella (Wagasa) leaning cleanly against a wooden post by the bench
   const postX = px0 + 1.12;
   const postZ = bz + 0.12;
-  addLathe(postX, postZ, [[baseY - 0.06, 0.072], [baseY + 0.56, 0.062]], 8, woodDark, 0.05);
-  const uFoot = [px0 + 0.68, baseY + 0.005, bz - 0.16];
-  const uLean = [postX - 0.06, baseY + 0.52, postZ - 0.06];
+  addLathe(postX, postZ, [[baseY - 0.02, 0.064], [baseY + 0.56, 0.054], [baseY + 0.59, 0.036]], 9, woodDark, 0.06);
+  const uFoot = [px0 + 0.68, baseY + 0.008, bz - 0.16];
+  const uLean = [postX - 0.05, baseY + 0.52, postZ - 0.05];
   const uDir = v3.norm(v3.sub(uLean, uFoot));
   const uTop = v3.add(uFoot, v3.scale(uDir, 1.04));
   const uMid = v3.add(uFoot, v3.scale(uDir, 0.52));
@@ -1334,8 +1465,9 @@ function buildLakeGrandPianoMesh(gl) {
       mb.addTri(rA[i], rB[i + 1], rA[i + 1]);
     }
   };
-  addCylAlong(uFoot, v3.add(uTop, v3.scale(uDir, 0.08)), 0.015, 0.012, [0.58, 0.44, 0.24], 0.14);
-  const domeApex = v3.add(uTop, v3.scale(uDir, 0.04));
+  addCylAlong(uFoot, v3.add(uTop, v3.scale(uDir, 0.09)), 0.015, 0.012, [0.58, 0.44, 0.24], 0.14);
+  addCylAlong(uFoot, v3.add(uFoot, v3.scale(uDir, 0.15)), 0.022, 0.020, woodDark, 0.12);
+  const domeApex = v3.add(uTop, v3.scale(uDir, 0.045));
   const domeRimCenter = v3.add(uTop, v3.scale(uDir, -0.18));
   const ribs = 16;
   mb.ensureCapacity(ribs * 4 + 4);
@@ -1358,21 +1490,45 @@ function buildLakeGrandPianoMesh(gl) {
     addCylAlong(strutHub, v3.add(domeRimCenter, v3.scale(radV, 0.51)), 0.005, 0.004, [0.56, 0.42, 0.24], 0.1);
   }
 
-  // Warm Glowing Paper Lanterns softly illuminating the Piano & Namblee shoreline at dusk & night
-  const nambleeLanterns = [
-    [px0 - 1.50, pz0 + 1.15, 0.95],
-    [px0 + 1.48, pz0 - 1.05, 0.85],
-    [3.8, NAMBLEE_Z + 3.2, 0.95],
-    [4.6, NAMBLEE_Z - 1.8, 0.90],
-    [0.2, NAMBLEE_Z - 5.2, 0.92],
-    [-4.6, NAMBLEE_Z - 2.2, 0.90],
+  // H. Sculpted Japanese Andon Wooden Garden Lanterns (4-post frame + sloped roof + warm paper core)
+  // Positioned cleanly ON the deck surface or OUTSIDE the deck on the lawn — zero clipping into terrain!
+  const addAndonLantern = (lx, lyBase, lz, sc = 1.0) => {
+    const bw = 0.22 * sc;
+    const h = 0.42 * sc;
+    // Wooden plinth base buried slightly (-0.05) so it sits solidly on sloped grass or flat deck
+    addBox(lx, lyBase + 0.02 * sc, lz, bw * 1.18, 0.10 * sc, bw * 1.18, woodDark, woodMid, 0.06);
+    // Warm glowing paper core inside the wooden frame (weight = 2.0!)
+    addBox(lx, lyBase + 0.07 * sc + h * 0.46, lz, bw * 0.76, h * 0.86, bw * 0.76, [1.0, 0.86, 0.58], [1.0, 0.90, 0.66], 2.0);
+    // 4 slender dark wooden corner posts + mid lattice bars
+    const pOff = bw * 0.45;
+    for (let sx = -1; sx <= 1; sx += 2) {
+      for (let sz = -1; sz <= 1; sz += 2) {
+        addBox(lx + sx * pOff, lyBase + 0.07 * sc + h * 0.48, lz + sz * pOff, 0.026 * sc, h * 0.96, 0.026 * sc, woodDark, woodDark, 0.06);
+      }
+    }
+    addBox(lx, lyBase + 0.07 * sc + h * 0.48, lz, bw * 0.96, 0.022 * sc, bw * 0.96, woodDark, woodDark, 0.06);
+    // Layered pitched pagoda-style wooden cap roof + brass finial
+    const roofY = lyBase + 0.07 * sc + h;
+    addBox(lx, roofY + 0.015 * sc, lz, bw * 1.38, 0.036 * sc, bw * 1.38, woodDark, woodMid, 0.08);
+    addBox(lx, roofY + 0.052 * sc, lz, bw * 0.88, 0.042 * sc, bw * 0.88, woodMid, woodHi, 0.08);
+    addLathe(lx, lz, [[roofY + 0.07 * sc, 0.032 * sc], [roofY + 0.115 * sc, 0.012 * sc]], 8, brass, 0.85);
+  };
+
+  // 2 Andon lanterns standing cleanly right on the circular wooden terrace (at baseY, never clipped!)
+  addAndonLantern(px0 - 1.44, baseY, pz0 + 1.02, 0.86);
+  addAndonLantern(px0 + 1.44, baseY, pz0 - 0.96, 0.82);
+
+  // 4 Garden Andon lanterns placed cleanly around the spacious Namblee meadow perimeter
+  const meadowLanterns = [
+    [3.8, NAMBLEE_Z + 3.2, 0.98],
+    [4.6, NAMBLEE_Z - 1.8, 0.94],
+    [0.2, NAMBLEE_Z - 5.2, 0.96],
+    [-4.8, NAMBLEE_Z - 2.4, 0.94],
   ];
-  for (let i = 0; i < nambleeLanterns.length; i++) {
-    const [lx, lz, sc] = nambleeLanterns[i];
+  for (let i = 0; i < meadowLanterns.length; i++) {
+    const [lx, lz, sc] = meadowLanterns[i];
     const ly = nambleeSurfaceY(Math.hypot(lx, lz - NAMBLEE_Z), Math.atan2(lz - NAMBLEE_Z, lx));
-    addLathe(lx, lz, [[ly - 0.02, 0.09 * sc], [ly + 0.02 * sc, 0.08 * sc]], 8, woodDark, 0.08);
-    addLathe(lx, lz, [[ly + 0.02 * sc, 0.08 * sc], [ly + 0.25 * sc, 0.095 * sc], [ly + 0.30 * sc, 0.05 * sc]], 10, [1.0, 0.84, 0.54], 2.0);
-    addLathe(lx, lz, [[ly + 0.29 * sc, 0.09 * sc], [ly + 0.34 * sc, 0.02 * sc]], 8, woodDark, 0.08);
+    addAndonLantern(lx, ly, lz, sc);
   }
 
   // Subtle fallen peach petals across Namblee meadow + drifting ethereal petals above bridge & Namblee
@@ -2323,6 +2479,8 @@ export default function PeachTreeScene3D({
   celebrateBurst = 0,
   autoRotate = true,
   activeZone = "tree",
+  pianoFocused = false,
+  pianoAnchorRef = null,
   flowerAnchorRefs,
 }) {
   const canvasRef = useRef(null);
@@ -2333,6 +2491,7 @@ export default function PeachTreeScene3D({
     microScale: 1.0,
     autoRotate: true,
     activeZone: "tree",
+    pianoFocused: false,
     flowers: [],
   });
 
@@ -2349,7 +2508,8 @@ export default function PeachTreeScene3D({
     stateRef.current.microScale = stageInfo.microScale;
     stateRef.current.autoRotate = autoRotate;
     stateRef.current.activeZone = activeZone;
-  }, [stageInfo.stage, stageInfo.microScale, autoRotate, activeZone]);
+    stateRef.current.pianoFocused = pianoFocused;
+  }, [stageInfo.stage, stageInfo.microScale, autoRotate, activeZone, pianoFocused]);
 
   useEffect(() => {
     stateRef.current.flowers = currentFlowers;
@@ -2934,6 +3094,22 @@ export default function PeachTreeScene3D({
               float pulse = 0.88 + 0.12 * sin(uFragTime * 1.8 + vWorldPos.z * 0.9);
               lit += vec3(1.0, 0.78, 0.88) * (rim * 0.38 + 0.08) * pulse * (0.55 + lanternStrength * 0.45);
             } else if (vWeight > 0.12) {
+              // Subtle honed travertine stone grain on the architectural dais (vWeight ~ 0.22..0.28)
+              if (vWeight > 0.20 && vWeight < 0.30) {
+                float stGrain = fbm(vWorldPos.xz * 2.8);
+                float stMicro = snoise(vWorldPos.xz * 14.0) * 0.5 + 0.5;
+                lit *= 0.94 + stGrain * 0.09 + (stMicro - 0.5) * 0.025;
+              }
+              // Soft, organic sakura-silk & blush-gold marbling dissolved smoothly into the ivory piano lid!
+              if (vWeight > 0.93 && vWeight < 1.02) {
+                vec2 lp = (vWorldPos.xz - vec2(-2.35, ${(NAMBLEE_Z + 0.35).toFixed(2)})) * 2.2;
+                float warp = fbm(lp * 1.45 + vec2(1.3, 2.7));
+                float vein = sin(lp.x * 2.8 + lp.y * 1.9 + warp * 4.8);
+                float softRibbon = smoothstep(0.32, 0.96, vein * 0.5 + 0.5) * smoothstep(0.28, 0.78, warp);
+                float blushCloud = smoothstep(0.42, 0.82, fbm(lp * 0.95 - vec2(warp * 0.6)));
+                lit = mix(lit, lit * vec3(1.00, 0.85, 0.90), blushCloud * 0.34);
+                lit = mix(lit, lit * vec3(0.98, 0.76, 0.84) + vec3(0.05, 0.02, 0.03), softRibbon * 0.32);
+              }
               vec3 R = reflect(-V, N);
               vec3 skyRefl = sampleSky(R, L);
               float fres = pow(max(0.0001, 1.0 - max(0.0, dot(N, V))), 3.2);
@@ -3293,6 +3469,7 @@ export default function PeachTreeScene3D({
     let camElevation = 0.42;
     let lastStageSeen = stateRef.current.stage;
     let lastZoneSeen = stateRef.current.activeZone;
+    let lastPianoFocusSeen = stateRef.current.pianoFocused;
     let camDist = STAGE_VIEW_CONFIG[lastStageSeen - 1].camDist;
     let camTargetX = 0.0;
     let camTargetY = STAGE_VIEW_CONFIG[lastStageSeen - 1].camTargetY;
@@ -3422,6 +3599,7 @@ export default function PeachTreeScene3D({
 
       const curStage = stateRef.current.stage;
       const curZone = stateRef.current.activeZone;
+      const curPianoFocus = stateRef.current.pianoFocused;
       const viewCfg = STAGE_VIEW_CONFIG[curStage - 1];
       if (curStage !== lastStageSeen) {
         lastStageSeen = curStage;
@@ -3431,9 +3609,18 @@ export default function PeachTreeScene3D({
         }
         syncParticles(curStage, viewCfg);
       }
-      if (curZone !== lastZoneSeen) {
+      if (curZone !== lastZoneSeen || curPianoFocus !== lastPianoFocusSeen) {
         lastZoneSeen = curZone;
-        if (curZone === "namblee") {
+        lastPianoFocusSeen = curPianoFocus;
+        if (curZone === "namblee" && curPianoFocus) {
+          // Cinematic close-up glide right onto the Ivory Grand Piano
+          targetCamX = -2.35;
+          targetCamY = 1.25;
+          targetCamZ = NAMBLEE_Z + 0.45;
+          targetDist = 4.65;
+          targetElevation = 0.26;
+          targetAzimuth = 0.42;
+        } else if (curZone === "namblee") {
           targetCamX = 0.0;
           targetCamY = 1.0;
           targetCamZ = NAMBLEE_Z;
@@ -3449,7 +3636,12 @@ export default function PeachTreeScene3D({
         }
       }
 
-      if (stateRef.current.autoRotate && !reduceMotion && pointers.size === 0) {
+      if (
+        stateRef.current.autoRotate &&
+        !curPianoFocus &&
+        !reduceMotion &&
+        pointers.size === 0
+      ) {
         targetAzimuth += dt * 0.075;
       }
 
@@ -3662,6 +3854,26 @@ export default function PeachTreeScene3D({
             el.style.transform = `translate3d(${projPt.sx.toFixed(1)}px, ${projPt.sy.toFixed(1)}px, 0) translate(-50%, 4px) scale(${pScale.toFixed(3)})`;
             el.style.zIndex = String(Math.round((1 - projPt.depth) * 10) + 15);
           }
+        }
+      }
+
+      // Project 3D Grand Piano body center for direct-tap hitbox & floating 3D musical notes
+      if (pianoAnchorRef && pianoAnchorRef.current) {
+        const pEl = pianoAnchorRef.current;
+        if (curZone === "namblee") {
+          const pPt = projectToScreen(mvp, -2.35, 1.35, NAMBLEE_Z + 0.35, cssW, cssH);
+          if (!pPt) {
+            pEl.style.opacity = "0";
+            pEl.style.pointerEvents = "none";
+          } else {
+            const pScale = clamp(10.5 / Math.max(2.5, pPt.cw), 0.55, 2.2);
+            pEl.style.opacity = "1";
+            pEl.style.pointerEvents = curPianoFocus ? "none" : "auto";
+            pEl.style.transform = `translate3d(${pPt.sx.toFixed(1)}px, ${pPt.sy.toFixed(1)}px, 0) translate(-50%, -50%) scale(${pScale.toFixed(3)})`;
+          }
+        } else {
+          pEl.style.opacity = "0";
+          pEl.style.pointerEvents = "none";
         }
       }
 
@@ -3932,7 +4144,7 @@ export default function PeachTreeScene3D({
       gl.deleteProgram(particleProg);
       gl.deleteProgram(ribbonProg);
     };
-  }, [flowerAnchorRefs]);
+  }, [flowerAnchorRefs, pianoAnchorRef]);
 
   if (webglUnsupported) {
     return (

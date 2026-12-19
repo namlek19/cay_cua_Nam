@@ -1,10 +1,21 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Lock, ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
 import PeachTreeScene3D from "@/components/PeachTreeScene3D";
+import NambleePianoDock from "@/components/NambleePianoDock";
+import NambleeMelodyHud from "@/components/NambleeMelodyHud";
 import { FLOWERS_PER_PAGE } from "@/lib/flowerSlots50";
+import { ANIME_MIDI_SONGS } from "@/lib/animeMidiSongs";
+import {
+  isHarpLoaded,
+  playPianoNote,
+  preloadHarp,
+  stopScheduledNotes,
+} from "@/lib/pianoAudioEngine";
+
+const NOTE_GLYPHS = ["♪", "♫", "♩", "♬"];
 
 export default function PhoenixTreeStage({
   totalCount = 0,
@@ -23,7 +34,236 @@ export default function PhoenixTreeStage({
   const totalPages = Math.max(1, Math.ceil(branches.length / FLOWERS_PER_PAGE));
   const [currentPage, setCurrentPage] = useState(totalPages - 1);
   const [activeFlowerId, setActiveFlowerId] = useState(null);
+  const [isPianoOpen, setIsPianoOpen] = useState(false);
+
+  // Shared background music player state (survives hiding keyboard & visiting Vườn)
+  const [hasActivatedMusic, setHasActivatedMusic] = useState(false);
+  const [selectedSong, setSelectedSong] = useState(ANIME_MIDI_SONGS[0]); // Default: Orange
+  const [isSongPlaying, setIsSongPlaying] = useState(false);
+  const [isLoadingHarp, setIsLoadingHarp] = useState(false);
+  const [songProgress, setSongProgress] = useState(0);
+  const [externalNoteSignal, setExternalNoteSignal] = useState(null);
+  const [pianoFloatNotes, setPianoFloatNotes] = useState([]);
+
   const flowerAnchorRefs = useRef([]);
+  const pianoAnchorRef = useRef(null);
+  const rafRef = useRef(null);
+  const schedTimerRef = useRef(null);
+  const autoNextTimerRef = useRef(null);
+  const startPlaybackFromRef = useRef(null);
+  const playSessionRef = useRef(0);
+  const pausedOffsetRef = useRef(0);
+  const noteSeqRef = useRef(0);
+  const lastGlyphMsRef = useRef(0);
+  const glyphTimersRef = useRef([]);
+
+  // Close the keyboard dock if user leaves Khu Namblee (music keeps playing!)
+  useEffect(() => {
+    if (activeZone !== "namblee") {
+      setIsPianoOpen(false);
+    }
+  }, [activeZone]);
+
+  // Spawn musical note glyphs (♪ ♫ ♩ ♬) rising from the 3D Grand Piano model
+  const emitPianoGlyph = useCallback((hand = "rh") => {
+    const now = performance.now();
+    if (now - lastGlyphMsRef.current < 240) return;
+    lastGlyphMsRef.current = now;
+    const id = ++noteSeqRef.current;
+    const glyph = NOTE_GLYPHS[id % NOTE_GLYPHS.length];
+    const startX = (Math.random() - 0.5) * 44;
+    const drift = (Math.random() - 0.5) * 58;
+    const lift = 105 + Math.random() * 48;
+    const rot = (Math.random() - 0.5) * 28;
+    setPianoFloatNotes((prev) => [
+      ...prev.slice(-10),
+      { id, glyph, hand, startX, drift, lift, rot },
+    ]);
+    const t = setTimeout(() => {
+      setPianoFloatNotes((prev) => prev.filter((item) => item.id !== id));
+    }, 2350);
+    glyphTimersRef.current.push(t);
+  }, []);
+
+  const stopPlaybackLoop = useCallback(() => {
+    playSessionRef.current += 1;
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (schedTimerRef.current) {
+      clearInterval(schedTimerRef.current);
+      schedTimerRef.current = null;
+    }
+    if (autoNextTimerRef.current) {
+      clearTimeout(autoNextTimerRef.current);
+      autoNextTimerRef.current = null;
+    }
+    stopScheduledNotes();
+  }, []);
+
+  const startPlaybackFrom = useCallback(
+    async (song, fromSec = 0) => {
+      stopPlaybackLoop();
+      const sessionId = playSessionRef.current;
+      setSelectedSong(song);
+      setIsSongPlaying(true);
+
+      if (!isHarpLoaded()) {
+        setIsLoadingHarp(true);
+        await preloadHarp();
+        setIsLoadingHarp(false);
+        if (playSessionRef.current !== sessionId) return;
+      }
+
+      const notes = song.notes;
+      const totalDur = song.duration;
+      const LOOKAHEAD_SEC = 1.35; // Covers Chrome's 1000ms background tab timer throttle smoothly!
+
+      let audioIdx = 0;
+      let visIdx = 0;
+      while (audioIdx < notes.length && notes[audioIdx][0] < fromSec) {
+        audioIdx++;
+      }
+      visIdx = audioIdx;
+
+      const startMs = performance.now();
+      let lastVisElapsed = fromSec;
+
+      // Clock 1: Hardware-accurate Web Audio lookahead scheduler (keeps playing smoothly across Alt-Tab, zero burst!)
+      const scheduleAudio = () => {
+        if (playSessionRef.current !== sessionId) return;
+        const elapsed = fromSec + (performance.now() - startMs) / 1000;
+        pausedOffsetRef.current = elapsed;
+
+        // Hard burst guard: if OS sleep or deep freeze jumped past notes, skip missed notes silently
+        while (audioIdx < notes.length && notes[audioIdx][0] < elapsed - 0.12) {
+          audioIdx++;
+        }
+
+        const horizon = elapsed + LOOKAHEAD_SEC;
+        while (audioIdx < notes.length && notes[audioIdx][0] <= horizon) {
+          const [noteTime, midi, vel] = notes[audioIdx];
+          const delaySec = Math.max(0, noteTime - elapsed);
+          playPianoNote(midi, {
+            velocity: vel,
+            sustain: true,
+            delaySec,
+            trackForStop: true,
+          });
+          audioIdx++;
+        }
+
+        if (elapsed >= totalDur) {
+          stopPlaybackLoop();
+          pausedOffsetRef.current = 0;
+          setIsSongPlaying(false);
+          setSongProgress(0);
+          // Auto-advance to a random different song after 2 seconds
+          const pool = ANIME_MIDI_SONGS.filter((s) => s.id !== song.id);
+          const nextSong =
+            pool.length > 0
+              ? pool[Math.floor(Math.random() * pool.length)]
+              : song;
+          autoNextTimerRef.current = setTimeout(() => {
+            autoNextTimerRef.current = null;
+            if (startPlaybackFromRef.current) {
+              startPlaybackFromRef.current(nextSong, 0);
+            }
+          }, 2000);
+        }
+      };
+
+      scheduleAudio();
+      schedTimerRef.current = setInterval(scheduleAudio, 120);
+
+      // Clock 2: Visual key lights & floating 3D notes (skips missed frames cleanly on Alt-Tab return!)
+      const tickVisuals = (nowMs) => {
+        if (playSessionRef.current !== sessionId) return;
+        const elapsed = fromSec + (nowMs - startMs) / 1000;
+
+        if (elapsed - lastVisElapsed > 0.25) {
+          // Returned from background tab — fast-forward visual pointer silently without spamming animations
+          while (visIdx < notes.length && notes[visIdx][0] < elapsed - 0.04) {
+            visIdx++;
+          }
+        }
+        lastVisElapsed = elapsed;
+
+        while (visIdx < notes.length && notes[visIdx][0] <= elapsed) {
+          const [, midi, ] = notes[visIdx];
+          const hand = midi < 60 ? "lh" : "rh";
+          const sigId = ++noteSeqRef.current;
+          setExternalNoteSignal({ id: sigId, midi, hand });
+          emitPianoGlyph(hand);
+          visIdx++;
+        }
+
+        setSongProgress(Math.min(1, elapsed / totalDur));
+
+        if (elapsed < totalDur) {
+          rafRef.current = requestAnimationFrame(tickVisuals);
+        } else {
+          rafRef.current = null;
+        }
+      };
+
+      rafRef.current = requestAnimationFrame(tickVisuals);
+    },
+    [stopPlaybackLoop, emitPianoGlyph]
+  );
+
+  useEffect(() => {
+    startPlaybackFromRef.current = startPlaybackFrom;
+  }, [startPlaybackFrom]);
+
+  const handleTogglePlay = useCallback(() => {
+    if (isSongPlaying) {
+      stopPlaybackLoop();
+      setIsSongPlaying(false);
+    } else {
+      const resumeAt =
+        pausedOffsetRef.current >= selectedSong.duration - 0.5
+          ? 0
+          : pausedOffsetRef.current;
+      startPlaybackFrom(selectedSong, resumeAt);
+    }
+  }, [isSongPlaying, selectedSong, stopPlaybackLoop, startPlaybackFrom]);
+
+  const handleReplaySong = useCallback(() => {
+    pausedOffsetRef.current = 0;
+    setSongProgress(0);
+    startPlaybackFrom(selectedSong, 0);
+  }, [selectedSong, startPlaybackFrom]);
+
+  const handleSelectSong = useCallback(
+    (song) => {
+      pausedOffsetRef.current = 0;
+      setSongProgress(0);
+      startPlaybackFrom(song, 0);
+    },
+    [startPlaybackFrom]
+  );
+
+  const handleOpenPiano = useCallback(() => {
+    setIsPianoOpen(true);
+    setHasActivatedMusic(true);
+    if (!isHarpLoaded()) {
+      setIsLoadingHarp(true);
+      preloadHarp().finally(() => setIsLoadingHarp(false));
+    }
+  }, []);
+
+  useEffect(() => {
+    const timers = glyphTimersRef.current;
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (schedTimerRef.current) clearInterval(schedTimerRef.current);
+      if (autoNextTimerRef.current) clearTimeout(autoNextTimerRef.current);
+      stopScheduledNotes();
+      timers.forEach((t) => clearTimeout(t));
+    };
+  }, []);
 
   // Tự động nhảy tới trang mới nhất khi có thêm hoa mới
   useEffect(() => {
@@ -48,7 +288,81 @@ export default function PhoenixTreeStage({
         celebrateBurst={celebrateBurst}
         autoRotate={autoRotate}
         activeZone={activeZone}
+        pianoFocused={isPianoOpen}
+        pianoAnchorRef={pianoAnchorRef}
         flowerAnchorRefs={flowerAnchorRefs}
+      />
+
+      {/* 1B. Vùng chạm trực tiếp lên cây Đại Dương Cầm 3D + Nốt nhạc (♪ ♫ ♩) bay lên từ thân đàn */}
+      <div className="pointer-events-none fixed inset-0 z-30 overflow-hidden">
+        <div
+          ref={pianoAnchorRef}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            opacity: 0,
+            pointerEvents: "none",
+            willChange: "transform",
+          }}
+        >
+          {/* Floating musical note glyphs rising from the 3D Grand Piano lid */}
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0 overflow-visible">
+            <AnimatePresence>
+              {pianoFloatNotes.map((n) => (
+                <motion.span
+                  key={n.id}
+                  initial={{
+                    opacity: 0,
+                    x: n.startX,
+                    y: -12,
+                    scale: 0.72,
+                    rotate: 0,
+                  }}
+                  animate={{
+                    opacity: [0, 0.96, 0.85, 0],
+                    x: [n.startX, n.startX + n.drift * 0.55, n.startX + n.drift],
+                    y: -n.lift,
+                    scale: [0.75, 1.15, 1.05],
+                    rotate: n.rot,
+                  }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 2.25, ease: [0.18, 0.82, 0.36, 1] }}
+                  className={`absolute -translate-x-1/2 -translate-y-1/2 font-serif text-xl font-bold leading-none sm:text-2xl ${
+                    n.hand === "rh"
+                      ? "text-[#ff6f9e] drop-shadow-[0_0_10px_rgba(255,111,158,0.85)]"
+                      : "text-[#ffd275] drop-shadow-[0_0_10px_rgba(255,210,117,0.85)]"
+                  }`}
+                >
+                  {n.glyph}
+                </motion.span>
+              ))}
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleOpenPiano}
+            aria-label="Chạm vào đàn Dương Cầm để chơi"
+            title="Chạm vào đàn Dương Cầm"
+            className="h-32 w-44 cursor-pointer rounded-full bg-transparent focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* 1C. Thanh Giai Điệu góc phải trên (trượt xuống dưới bảng cây khi quay về Vườn) */}
+      <NambleeMelodyHud
+        visible={hasActivatedMusic}
+        activeZone={activeZone}
+        isAdmin={isAdmin}
+        songs={ANIME_MIDI_SONGS}
+        selectedSong={selectedSong}
+        isPlaying={isSongPlaying}
+        isLoading={isLoadingHarp}
+        progress={songProgress}
+        onTogglePlay={handleTogglePlay}
+        onReplay={handleReplaySong}
+        onSelectSong={handleSelectSong}
       />
 
       {/* 2. Nhãn tên, Dấu ! và Cuộn thư bám theo từng bông hoa 3D (tan biến nhẹ khi sang Khu Namblee) */}
@@ -342,7 +656,7 @@ export default function PhoenixTreeStage({
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-white/90 transition hover:bg-white/10 hover:text-white active:scale-95"
               >
                 <span>
-                  {activeZone === "tree" ? "Khu Namblee →" : "← Vườn Đào"}
+                  {activeZone === "tree" ? "Khu Namblee →" : "← Vườn"}
                 </span>
               </button>
             </>
@@ -380,6 +694,16 @@ export default function PhoenixTreeStage({
           )}
         </div>
       </div>
+
+      {/* 4. Khay Đàn Full-Width Giấy Dó Xuyên Sáng (chạm trực tiếp vào cây đàn 3D để mở) */}
+      <NambleePianoDock
+        isOpen={isPianoOpen}
+        onClose={() => setIsPianoOpen(false)}
+        songProgress={songProgress}
+        isSongPlaying={isSongPlaying}
+        externalNoteSignal={externalNoteSignal}
+        onUserNote={(_, hand) => emitPianoGlyph(hand)}
+      />
     </>
   );
 }
