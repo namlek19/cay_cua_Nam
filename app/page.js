@@ -15,13 +15,43 @@ function getLocalTodayVN() {
   }).format(new Date());
 }
 
+let memoryClientId = "";
+
+function safeGetStorage(key) {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key, value) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Restricted mobile WebView / private mode
+  }
+}
+
+function safeRemoveStorage(key) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // Restricted mobile WebView / private mode
+  }
+}
+
 function getOrCreateClientId() {
   if (typeof window === "undefined") return "";
-  let cid = localStorage.getItem("cay_phuong_client_id");
+  let cid = safeGetStorage("cay_phuong_client_id") || memoryClientId;
   if (!cid) {
     cid = `cid_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    localStorage.setItem("cay_phuong_client_id", cid);
   }
+  memoryClientId = cid;
+  safeSetStorage("cay_phuong_client_id", cid);
   return cid;
 }
 
@@ -56,10 +86,15 @@ export default function HomePage() {
   const waterAnimTimerRef = useRef(null);
   const flushingPromiseRef = useRef(null);
   const myTodayNoteRef = useRef(null);
+  const myTodayCountRef = useRef(0);
 
   useEffect(() => {
     myTodayNoteRef.current = myTodayNote;
   }, [myTodayNote]);
+
+  useEffect(() => {
+    myTodayCountRef.current = myTodayWaterCount;
+  }, [myTodayWaterCount]);
 
   // Hide side note card gracefully if user walks to Khu Namblee
   useEffect(() => {
@@ -77,11 +112,12 @@ export default function HomePage() {
 
   const syncTodayWaterCount = useCallback((serverCount, todayStr) => {
     if (typeof window === "undefined") {
+      myTodayCountRef.current = serverCount;
       setMyTodayWaterCount(serverCount);
       return;
     }
     const dateKey = todayStr || getLocalTodayVN();
-    const storedRaw = localStorage.getItem("cay_phuong_today_water");
+    const storedRaw = safeGetStorage("cay_phuong_today_water");
     let localCount = 0;
 
     if (storedRaw) {
@@ -96,8 +132,9 @@ export default function HomePage() {
     }
 
     const synced = Math.min(10, Math.max(Number(serverCount) || 0, localCount));
+    myTodayCountRef.current = synced;
     setMyTodayWaterCount(synced);
-    localStorage.setItem(
+    safeSetStorage(
       "cay_phuong_today_water",
       JSON.stringify({ dateStr: dateKey, count: synced })
     );
@@ -115,8 +152,8 @@ export default function HomePage() {
         setTreeState(data.treeState);
         setBranches(data.branches || []);
         setMyTodayNote(data.myTodayNote || null);
-        if (data.myTodayNote?.hasNote && typeof window !== "undefined") {
-          localStorage.setItem(
+        if (data.myTodayNote?.hasNote) {
+          safeSetStorage(
             "cay_phuong_note_sent_date",
             data.todayVN || getLocalTodayVN()
           );
@@ -172,13 +209,9 @@ export default function HomePage() {
       }
       pendingWaterRef.current = 0;
 
-      let savedName = "";
-      let savedAnon = false;
       const clientId = getOrCreateClientId();
-      if (typeof window !== "undefined") {
-        savedName = localStorage.getItem("cay_phuong_guest_name") || "";
-        savedAnon = localStorage.getItem("cay_phuong_guest_anon") === "true";
-      }
+      const savedName = safeGetStorage("cay_phuong_guest_name") || "";
+      const savedAnon = safeGetStorage("cay_phuong_guest_anon") === "true";
 
       const task = (async () => {
         try {
@@ -262,7 +295,8 @@ export default function HomePage() {
   const handleWaterButtonClick = () => {
     if (isLoading) return;
 
-    if (myTodayWaterCount >= 10) {
+    const currentCount = myTodayCountRef.current;
+    if (currentCount >= 10) {
       showToast(
         "Hôm nay bạn đã tưới đủ 10 lần, mai quay lại nhé!",
         "warning"
@@ -274,7 +308,8 @@ export default function HomePage() {
     const prevTotal =
       (treeState.ownerWaterCount || 0) + (treeState.guestWaterCount || 0);
     const nextTotal = prevTotal + 1;
-    const nextMyCount = Math.min(10, myTodayWaterCount + 1);
+    const nextMyCount = Math.min(10, currentCount + 1);
+    myTodayCountRef.current = nextMyCount;
 
     // 1. Instant UI & 3D animation (0ms latency!)
     setTreeState((prev) => ({
@@ -307,11 +342,9 @@ export default function HomePage() {
 
     // 3. Gently invite name/note via translucent side card AFTER pausing (never interrupts tap rhythm!)
     const alreadyNotedLocal =
-      typeof window !== "undefined" &&
-      localStorage.getItem("cay_phuong_note_sent_date") === todayKey;
+      safeGetStorage("cay_phuong_note_sent_date") === todayKey;
     const alreadyAskedLocal =
-      typeof window !== "undefined" &&
-      localStorage.getItem("cay_phuong_asked_once_date") === todayKey;
+      safeGetStorage("cay_phuong_asked_once_date") === todayKey;
 
     if (
       !myTodayNoteRef.current?.hasNote &&
@@ -321,9 +354,7 @@ export default function HomePage() {
       if (sideCardTimerRef.current) clearTimeout(sideCardTimerRef.current);
       const delayMs = nextMyCount >= 10 ? 700 : 2100;
       sideCardTimerRef.current = setTimeout(() => {
-        if (typeof window !== "undefined") {
-          localStorage.setItem("cay_phuong_asked_once_date", todayKey);
-        }
+        safeSetStorage("cay_phuong_asked_once_date", todayKey);
         setIsSideNoteOpen(true);
       }, delayMs);
     }
@@ -362,12 +393,10 @@ export default function HomePage() {
 
       setBranches(data.branches || []);
       setMyTodayNote(data.myTodayNote || null);
-      if (typeof window !== "undefined") {
-        if (note && note.trim() !== "") {
-          localStorage.setItem("cay_phuong_note_sent_date", getLocalTodayVN());
-        } else {
-          localStorage.removeItem("cay_phuong_note_sent_date");
-        }
+      if (note && note.trim() !== "") {
+        safeSetStorage("cay_phuong_note_sent_date", getLocalTodayVN());
+      } else {
+        safeRemoveStorage("cay_phuong_note_sent_date");
       }
       showToast(
         data.message || "Đã lưu trên bông hoa của bạn.",

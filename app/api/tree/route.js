@@ -4,7 +4,7 @@ import { TreeState, Branch } from "@/models/TreeData";
 import {
   syncStreakIfMissed,
   getVisitorHash,
-  getLegacyVisitorHash,
+  getVisitorHashSet,
   ensureFlowerPosition,
 } from "@/lib/serverUtils";
 
@@ -168,8 +168,8 @@ export async function GET(request) {
   const isAdmin = adminPinHeader === expectedPin;
 
   const visitorHash = getVisitorHash(request);
-  const legacyHash = getLegacyVisitorHash(request);
-  const hashSet = Array.from(new Set([visitorHash, legacyHash].filter(Boolean)));
+  const hashSet = getVisitorHashSet(request);
+  const legacyHash = hashSet.length > 1 ? hashSet[1] : visitorHash;
 
   try {
     await connectDB();

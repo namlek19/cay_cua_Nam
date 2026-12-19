@@ -34,8 +34,13 @@ export default function GuestSideNoteCard({
       setNote(existingData.note || "");
       setIsPublic(existingData.isPublic !== false);
     } else if (typeof window !== "undefined") {
-      setName(localStorage.getItem("cay_phuong_guest_name") || "");
-      setIsAnonymous(localStorage.getItem("cay_phuong_guest_anon") === "true");
+      try {
+        setName(localStorage.getItem("cay_phuong_guest_name") || "");
+        setIsAnonymous(localStorage.getItem("cay_phuong_guest_anon") === "true");
+      } catch {
+        setName("");
+        setIsAnonymous(false);
+      }
       setNote("");
       setIsPublic(true);
     }
@@ -48,8 +53,12 @@ export default function GuestSideNoteCard({
     const trimmedName = name.trim();
     const finalAnon = isAnonymous || trimmedName === "";
     if (typeof window !== "undefined") {
-      localStorage.setItem("cay_phuong_guest_name", finalAnon ? "" : trimmedName);
-      localStorage.setItem("cay_phuong_guest_anon", finalAnon ? "true" : "false");
+      try {
+        localStorage.setItem("cay_phuong_guest_name", finalAnon ? "" : trimmedName);
+        localStorage.setItem("cay_phuong_guest_anon", finalAnon ? "true" : "false");
+      } catch {
+        // Ignore restricted WebView storage errors
+      }
     }
 
     const ok = await onSave({

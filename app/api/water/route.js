@@ -3,7 +3,7 @@ import { connectDB, DatabaseConfigError, getMemoryFallback } from "@/lib/mongodb
 import { TreeState, Branch } from "@/models/TreeData";
 import {
   getVisitorHash,
-  getLegacyVisitorHash,
+  getVisitorHashSet,
   generateRandomLawnPos,
   ensureFlowerPosition,
   applyDailyStreak,
@@ -82,8 +82,7 @@ export async function POST(request) {
   }).format(new Date());
 
   const visitorHash = getVisitorHash(request);
-  const legacyHash = getLegacyVisitorHash(request);
-  const hashSet = Array.from(new Set([visitorHash, legacyHash].filter(Boolean)));
+  const hashSet = getVisitorHashSet(request);
 
   let body = {};
   try {
@@ -321,8 +320,7 @@ export async function PUT(request) {
   }).format(new Date());
 
   const visitorHash = getVisitorHash(request);
-  const legacyHash = getLegacyVisitorHash(request);
-  const hashSet = Array.from(new Set([visitorHash, legacyHash].filter(Boolean)));
+  const hashSet = getVisitorHashSet(request);
 
   let body = {};
   try {
@@ -490,8 +488,7 @@ export async function DELETE(request) {
   }).format(new Date());
 
   const visitorHash = getVisitorHash(request);
-  const legacyHash = getLegacyVisitorHash(request);
-  const hashSet = Array.from(new Set([visitorHash, legacyHash].filter(Boolean)));
+  const hashSet = getVisitorHashSet(request);
 
   try {
     await connectDB();

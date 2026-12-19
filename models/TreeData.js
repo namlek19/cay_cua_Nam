@@ -55,7 +55,7 @@ const BranchSchema = new mongoose.Schema({
   note: {
     type: String,
     default: "",
-    maxLength: 500,
+    maxLength: 1000,
   },
   isPublic: {
     type: Boolean,
