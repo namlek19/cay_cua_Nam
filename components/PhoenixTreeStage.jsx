@@ -41,13 +41,21 @@ export default function PhoenixTreeStage({
   const [selectedSong, setSelectedSong] = useState(ANIME_MIDI_SONGS[0]); // Default: Orange
   const [isSongPlaying, setIsSongPlaying] = useState(false);
   const [isLoadingHarp, setIsLoadingHarp] = useState(false);
-  const [songProgress, setSongProgress] = useState(0);
   const [externalNoteSignal, setExternalNoteSignal] = useState(null);
   const [pianoFloatNotes, setPianoFloatNotes] = useState([]);
 
   const flowerAnchorRefs = useRef([]);
   const pianoAnchorRef = useRef(null);
+  const melodyProgressRef = useRef(null);
+  const pianoProgressRef = useRef(null);
   const rafRef = useRef(null);
+
+  const setProgressDom = useCallback((frac) => {
+    const p = Math.max(0, Math.min(1, frac));
+    const tf = `scaleX(${p.toFixed(4)})`;
+    if (melodyProgressRef.current) melodyProgressRef.current.style.transform = tf;
+    if (pianoProgressRef.current) pianoProgressRef.current.style.transform = tf;
+  }, []);
   const schedTimerRef = useRef(null);
   const autoNextTimerRef = useRef(null);
   const startPlaybackFromRef = useRef(null);
@@ -106,8 +114,10 @@ export default function PhoenixTreeStage({
     async (song, fromSec = 0) => {
       stopPlaybackLoop();
       const sessionId = playSessionRef.current;
+      pausedOffsetRef.current = fromSec;
       setSelectedSong(song);
       setIsSongPlaying(true);
+      setProgressDom(fromSec / song.duration);
 
       if (!isHarpLoaded()) {
         setIsLoadingHarp(true);
@@ -158,7 +168,7 @@ export default function PhoenixTreeStage({
           stopPlaybackLoop();
           pausedOffsetRef.current = 0;
           setIsSongPlaying(false);
-          setSongProgress(0);
+          setProgressDom(0);
           // Auto-advance to a random different song after 2 seconds
           const pool = ANIME_MIDI_SONGS.filter((s) => s.id !== song.id);
           const nextSong =
@@ -178,9 +188,9 @@ export default function PhoenixTreeStage({
       schedTimerRef.current = setInterval(scheduleAudio, 120);
 
       // Clock 2: Visual key lights & floating 3D notes (skips missed frames cleanly on Alt-Tab return!)
-      const tickVisuals = (nowMs) => {
+      const tickVisuals = () => {
         if (playSessionRef.current !== sessionId) return;
-        const elapsed = fromSec + (nowMs - startMs) / 1000;
+        const elapsed = Math.max(0, fromSec + (performance.now() - startMs) / 1000);
 
         if (elapsed - lastVisElapsed > 0.25) {
           // Returned from background tab — fast-forward visual pointer silently without spamming animations
@@ -199,7 +209,7 @@ export default function PhoenixTreeStage({
           visIdx++;
         }
 
-        setSongProgress(Math.min(1, elapsed / totalDur));
+        setProgressDom(elapsed / totalDur);
 
         if (elapsed < totalDur) {
           rafRef.current = requestAnimationFrame(tickVisuals);
@@ -210,7 +220,7 @@ export default function PhoenixTreeStage({
 
       rafRef.current = requestAnimationFrame(tickVisuals);
     },
-    [stopPlaybackLoop, emitPianoGlyph]
+    [stopPlaybackLoop, emitPianoGlyph, setProgressDom]
   );
 
   useEffect(() => {
@@ -232,17 +242,17 @@ export default function PhoenixTreeStage({
 
   const handleReplaySong = useCallback(() => {
     pausedOffsetRef.current = 0;
-    setSongProgress(0);
+    setProgressDom(0);
     startPlaybackFrom(selectedSong, 0);
-  }, [selectedSong, startPlaybackFrom]);
+  }, [selectedSong, startPlaybackFrom, setProgressDom]);
 
   const handleSelectSong = useCallback(
     (song) => {
       pausedOffsetRef.current = 0;
-      setSongProgress(0);
+      setProgressDom(0);
       startPlaybackFrom(song, 0);
     },
-    [startPlaybackFrom]
+    [startPlaybackFrom, setProgressDom]
   );
 
   const handleOpenPiano = useCallback(() => {
@@ -359,7 +369,7 @@ export default function PhoenixTreeStage({
         selectedSong={selectedSong}
         isPlaying={isSongPlaying}
         isLoading={isLoadingHarp}
-        progress={songProgress}
+        progressBarRef={melodyProgressRef}
         onTogglePlay={handleTogglePlay}
         onReplay={handleReplaySong}
         onSelectSong={handleSelectSong}
@@ -699,7 +709,7 @@ export default function PhoenixTreeStage({
       <NambleePianoDock
         isOpen={isPianoOpen}
         onClose={() => setIsPianoOpen(false)}
-        songProgress={songProgress}
+        progressBarRef={pianoProgressRef}
         isSongPlaying={isSongPlaying}
         externalNoteSignal={externalNoteSignal}
         onUserNote={(_, hand) => emitPianoGlyph(hand)}

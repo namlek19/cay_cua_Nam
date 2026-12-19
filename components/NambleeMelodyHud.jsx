@@ -15,17 +15,17 @@ import { setMasterVolume } from "@/lib/pianoAudioEngine";
 
 const EQ_BARS = Array.from({ length: 28 }, (_, i) => {
   const wave = 0.55 + 0.45 * Math.sin((i / 27) * Math.PI);
-  const p1 = Math.max(3, Math.round((4 + ((i * 7) % 8)) * wave));
-  const p2 = Math.max(3, Math.round((3 + ((i * 5 + 3) % 9)) * wave));
-  const p3 = Math.max(3, Math.round((5 + ((i * 11 + 2) % 7)) * wave));
+  const p1 = Math.max(0.25, Math.min(1, ((4 + ((i * 7) % 8)) * wave) / 12));
+  const p2 = Math.max(0.25, Math.min(1, ((3 + ((i * 5 + 3) % 9)) * wave) / 12));
+  const p3 = Math.max(0.25, Math.min(1, ((5 + ((i * 11 + 2) % 7)) * wave) / 12));
   return {
-    h: [2, p1, p2, p3, 2],
+    s: [0.18, p1, p2, p3, 0.18],
     dur: 0.95 + ((i * 17) % 7) * 0.08,
     delay: ((i * 3) % 11) * 0.06,
   };
 });
 
-export default function NambleeMelodyHud({
+function NambleeMelodyHud({
   visible = false,
   activeZone = "namblee",
   isAdmin = false,
@@ -33,7 +33,7 @@ export default function NambleeMelodyHud({
   selectedSong,
   isPlaying = false,
   isLoading = false,
-  progress = 0,
+  progressBarRef,
   onTogglePlay,
   onReplay,
   onSelectSong,
@@ -113,7 +113,7 @@ export default function NambleeMelodyHud({
                 {EQ_BARS.map((bar, idx) => (
                   <motion.span
                     key={idx}
-                    animate={isPlaying ? { height: bar.h } : { height: 2 }}
+                    animate={isPlaying ? { scaleY: bar.s } : { scaleY: 0.18 }}
                     transition={
                       isPlaying
                         ? {
@@ -124,7 +124,7 @@ export default function NambleeMelodyHud({
                           }
                         : { duration: 0.3 }
                     }
-                    className="w-[2px] rounded-full bg-gradient-to-t from-[#e87297] to-[#ffe0b2]/90"
+                    className="h-3 w-[2px] origin-bottom rounded-full bg-gradient-to-t from-[#e87297] to-[#ffe0b2]/90 will-change-transform"
                   />
                 ))}
               </div>
@@ -198,11 +198,12 @@ export default function NambleeMelodyHud({
               </button>
             </div>
 
-            {/* Razor-thin progress hairline */}
+            {/* Razor-thin progress hairline (updated directly via GPU scaleX ref — 0 React re-renders) */}
             <div className="mt-1.5 h-[1.5px] w-full min-w-[165px] overflow-hidden rounded-full bg-white/20 sm:min-w-[205px]">
               <div
-                style={{ width: `${Math.min(100, progress * 100)}%` }}
-                className="h-full bg-gradient-to-r from-[#f4a5be] to-[#ffe0b2] transition-[width] duration-150"
+                ref={progressBarRef}
+                style={{ transform: "scaleX(0)" }}
+                className="h-full w-full origin-left bg-gradient-to-r from-[#f4a5be] to-[#ffe0b2] will-change-transform"
               />
             </div>
           </div>
@@ -304,3 +305,5 @@ export default function NambleeMelodyHud({
     </AnimatePresence>
   );
 }
+
+export default React.memo(NambleeMelodyHud);

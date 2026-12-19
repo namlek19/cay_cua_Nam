@@ -25,10 +25,10 @@ const LABEL_BY_MIDI = Object.fromEntries(
   Object.entries(KEY_BIND_MAP).map(([char, midi]) => [midi, char.toUpperCase()])
 );
 
-export default function NambleePianoDock({
+function NambleePianoDock({
   isOpen = false,
   onClose,
-  songProgress = 0,
+  progressBarRef,
   isSongPlaying = false,
   externalNoteSignal = null,
   onUserNote,
@@ -246,14 +246,16 @@ export default function NambleePianoDock({
                 className="pointer-events-none absolute inset-[3px] rounded-[13px] border border-[#d6c2a2]/45 sm:inset-[4px] sm:rounded-[16px]"
               />
 
-              {/* Crimson felt strip + progress gold thread */}
+              {/* Crimson felt strip + progress gold thread (GPU scaleX ref — 0 React re-renders) */}
               <div className="relative z-10 h-[2.5px] overflow-hidden rounded-t-sm bg-gradient-to-r from-[#8f3047]/75 via-[#b5415c]/90 to-[#8f3047]/75 sm:h-[3px]">
-                {isSongPlaying && (
-                  <div
-                    style={{ width: `${songProgress * 100}%` }}
-                    className="h-full bg-[#f6d99a] transition-[width] duration-150"
-                  />
-                )}
+                <div
+                  ref={progressBarRef}
+                  style={{
+                    transform: "scaleX(0)",
+                    opacity: isSongPlaying ? 1 : 0,
+                  }}
+                  className="h-full w-full origin-left bg-[#f6d99a] will-change-transform"
+                />
               </div>
 
               {/* Unified Horizontal Keyboard (compact on mobile, 4-octave full-width on PC) */}
@@ -332,3 +334,5 @@ export default function NambleePianoDock({
     </AnimatePresence>
   );
 }
+
+export default React.memo(NambleePianoDock);

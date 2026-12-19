@@ -3613,21 +3613,24 @@ export default function PeachTreeScene3D({
         lastZoneSeen = curZone;
         lastPianoFocusSeen = curPianoFocus;
         if (curZone === "namblee" && curPianoFocus) {
-          // Cinematic close-up glide right onto the Ivory Grand Piano
+          // Cinematic close-up glide right onto the Ivory Grand Piano using shortest angular path (never whip-spins!)
           targetCamX = -2.35;
           targetCamY = 1.25;
           targetCamZ = NAMBLEE_Z + 0.45;
           targetDist = 4.65;
           targetElevation = 0.26;
-          targetAzimuth = 0.42;
+          const twoPi = Math.PI * 2;
+          const delta = (((0.42 - camAzimuth + Math.PI) % twoPi) + twoPi) % twoPi - Math.PI;
+          targetAzimuth = camAzimuth + delta;
         } else if (curZone === "namblee") {
+          // Keep current viewing azimuth smoothly — no jarring snap-spin when closing piano or arriving
           targetCamX = 0.0;
           targetCamY = 1.0;
           targetCamZ = NAMBLEE_Z;
           targetDist = 11.8;
           targetElevation = 0.28;
-          targetAzimuth = 0.56;
         } else {
+          // Keep current viewing azimuth smoothly when returning to Vườn
           targetCamX = 0.0;
           targetCamY = viewCfg.camTargetY;
           targetCamZ = 0.0;
