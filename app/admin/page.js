@@ -315,7 +315,7 @@ export default function AdminPage() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, filter: "blur(8px)" }}
             transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#173654] via-[#1c4164] to-[#0f243a] px-6 pb-[calc(2.25rem+env(safe-area-inset-bottom,0px))] pt-[calc(3.5rem+env(safe-area-inset-top,0px))] text-white select-none"
+            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-gradient-to-b from-[#173654] via-[#1c4164] to-[#0f243a] px-6 pb-[calc(2.75rem+env(safe-area-inset-bottom,0px))] pt-[calc(3rem+env(safe-area-inset-top,0px))] text-white select-none"
           >
             {/* Subtle warm sakura-moon ambient glow */}
             <div
@@ -324,9 +324,9 @@ export default function AdminPage() {
             />
 
             {/* Top: Lock icon, Title & 6 iOS Passcode Dots with authentic shake */}
-            <div className="relative z-10 mt-2 flex flex-col items-center sm:mt-4">
+            <div className="relative z-10 mt-1 flex flex-col items-center sm:mt-3">
               <Lock className="mb-3 h-4 w-4 text-white/70" />
-              <h1 className="text-[21px] font-medium tracking-wide text-white/95">
+              <h1 className="text-[22px] font-medium tracking-wide text-white/95">
                 Nhập mật mã
               </h1>
 
@@ -360,8 +360,8 @@ export default function AdminPage() {
               </p>
             </div>
 
-            {/* Center: Authentic iPhone 14 Plus 3×4 Circular Keypad (78px circles, 24px gap) */}
-            <div className="relative z-10 my-auto grid grid-cols-3 gap-x-6 gap-y-4 sm:gap-x-7 sm:gap-y-4">
+            {/* Center: Authentic iPhone 14 Plus 3×4 Circular Keypad (84px circles, 24px gap) */}
+            <div className="relative z-10 my-auto grid grid-cols-3 gap-x-5 gap-y-3.5 min-[390px]:gap-x-6 min-[390px]:gap-y-4">
               {[
                 { num: "1", sub: "\u00A0" },
                 { num: "2", sub: "ABC" },
@@ -376,16 +376,13 @@ export default function AdminPage() {
                 <button
                   key={item.num}
                   type="button"
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    handleDigitPress(item.num);
-                  }}
-                  className="flex h-[72px] w-[72px] touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.14] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[400px]:h-[78px] min-[400px]:w-[78px]"
+                  onClick={() => handleDigitPress(item.num)}
+                  className="flex h-[76px] w-[76px] cursor-pointer touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.15] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[390px]:h-[84px] min-[390px]:w-[84px]"
                 >
-                  <span className="text-[34px] font-light leading-none tracking-tight">
+                  <span className="text-[36px] font-light leading-none tracking-tight">
                     {item.num}
                   </span>
-                  <span className="mt-1 text-[9.5px] font-semibold leading-none tracking-[0.2em] text-white/75">
+                  <span className="mt-1 text-[10px] font-semibold leading-none tracking-[0.2em] text-white/75">
                     {item.sub}
                   </span>
                 </button>
@@ -395,36 +392,30 @@ export default function AdminPage() {
               <div aria-hidden="true" />
               <button
                 type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  handleDigitPress("0");
-                }}
-                className="flex h-[72px] w-[72px] touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.14] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[400px]:h-[78px] min-[400px]:w-[78px]"
+                onClick={() => handleDigitPress("0")}
+                className="flex h-[76px] w-[76px] cursor-pointer touch-manipulation flex-col items-center justify-center rounded-full bg-white/[0.15] text-white backdrop-blur-md transition-colors duration-100 hover:bg-white/[0.22] active:bg-white/45 focus:outline-none min-[390px]:h-[84px] min-[390px]:w-[84px]"
               >
-                <span className="text-[34px] font-light leading-none tracking-tight">
+                <span className="text-[36px] font-light leading-none tracking-tight">
                   0
                 </span>
               </button>
               <div aria-hidden="true" />
             </div>
 
-            {/* Bottom: Authentic iOS Left/Right whisper actions */}
-            <div className="relative z-10 flex w-full max-w-[290px] items-center justify-between px-2 text-[15px] font-medium text-white/90">
+            {/* Bottom: Authentic iOS Left/Right whisper actions with generous thumb hitboxes */}
+            <div className="relative z-10 flex w-full max-w-[300px] items-center justify-between text-[16px] font-medium text-white/90">
               <Link
                 href="/"
-                className="py-2 transition hover:text-[#ffd6e4] active:opacity-60"
+                className="-ml-3 touch-manipulation px-4 py-3 transition hover:text-[#ffd6e4] active:opacity-60"
               >
                 Trang khách
               </Link>
 
               <button
                 type="button"
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  handleBackspace();
-                }}
+                onClick={handleBackspace}
                 disabled={pinInput.length === 0 || isVerifying}
-                className="py-2 transition hover:text-[#ffd6e4] active:opacity-60 disabled:opacity-0 focus:outline-none"
+                className="-mr-3 min-w-[84px] cursor-pointer touch-manipulation px-4 py-3 text-right transition hover:text-[#ffd6e4] active:opacity-60 disabled:pointer-events-none disabled:opacity-0 focus:outline-none"
               >
                 Xóa
               </button>
